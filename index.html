@@ -96,8 +96,9 @@ if (!window.THREE) { $('inicio').style.display='none'; $('erro').style.display='
 else iniciar();
 
 function iniciar(){
-const celular = matchMedia('(hover: none) and (pointer: coarse)').matches;
+const celular = navigator.maxTouchPoints>0 || 'ontouchstart' in window || matchMedia('(any-pointer: coarse)').matches;
 document.body.classList.toggle('toque', celular);
+addEventListener('touchstart', () => document.body.classList.add('toque'), {passive:true}); // garante os botões no primeiro toque
 const R = (a,b) => a + Math.random()*(b-a);
 const clamp = THREE.MathUtils.clamp;
 const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
