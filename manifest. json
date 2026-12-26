@@ -1,23 +1,14 @@
 {
- "name": "Abyss - A Fenda",
- "short_name": "Abyss",
- "start_url": "./",
- "scope": "./",
- "display": "fullscreen",
- "background_color": "#041c34",
- "theme_color": "#041c34",
- "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any maskable"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any maskable"
-  }
- ]
+  "name": "Abyss - A Fenda",
+  "short_name": "Abyss",
+  "description": "Jogo de submarino no fundo do mar",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#041c34",
+  "theme_color": "#041c34",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
 }
