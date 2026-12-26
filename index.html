@@ -89,7 +89,12 @@ p{max-width:620px;line-height:1.6;margin-top:10px;color:#b5dbe8}
 <div class="tela" id="fim"><h2 id="titulo"></h2><p id="resumo"></p><button class="grande" id="denovo">JOGAR DE NOVO</button></div>
 <div class="tela" id="erro"><h2>Não foi possível carregar o 3D</h2><p>Verifique a internet e abra a página novamente.</p></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#041c34">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+<script crossorigin="anonymous" src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 if (!window.THREE) { $('inicio').style.display='none'; $('erro').style.display='flex'; }
