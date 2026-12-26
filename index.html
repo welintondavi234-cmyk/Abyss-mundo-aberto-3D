@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Abyss - A Fenda</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;background:#01070f;color:#dff8ff;font-family:'Segoe UI',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#zona{position:fixed;left:0;right:0;top:34%;text-align:center;font-size:clamp(34px,8vw,72px);font-weight:200;letter-spacing:.35em;color:#e9d5ff;text-shadow:0 0 30px #8a2be2;pointer-events:none;opacity:0;transition:opacity .8s}
+#alerta{display:none;position:fixed;left:50%;top:17%;transform:translateX(-50%);width:min(90%,460px);padding:8px 14px;border-radius:10px;border:1px solid #ff6a7a;background:rgba(70,5,20,.75);text-align:center;font-size:14px;pointer-events:none}
+#itens{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;width:100%;max-width:900px;margin-top:16px}
+#itens div{padding:12px;border-radius:10px;border:1px solid rgba(90,220,255,.25);background:rgba(5,30,52,.7);font-size:13px;line-height:1.5}
+#itens button{margin-top:8px;padding:7px 18px;border-radius:20px;border:1px solid #6ff0ff;background:rgba(20,150,200,.4);color:#fff;cursor:pointer}
+#itens button:disabled{opacity:.4;cursor:default}
+#vinheta,#dano{position:fixed;inset:0;pointer-events:none}
+#vinheta{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,3,12,.8))}
+#dano{background:#ff2244;opacity:0}
+#hud{display:none}
+.caixa{position:fixed;background:rgba(3,22,40,.65);border:1px solid rgba(90,220,255,.3);border-radius:12px;padding:10px 14px;pointer-events:none}
+.rotulo{font-size:11px;letter-spacing:2px;color:#6fd8ee;text-transform:uppercase}
+.barra{height:8px;width:150px;background:#0a2a3d;border-radius:4px;margin:4px 0 8px;overflow:hidden}
+.barra div{height:100%;width:100%}
+#o2{background:linear-gradient(90deg,#1aa7ff,#7ff6ff)}
+#casco{background:linear-gradient(90deg,#ff7a3d,#ffd36a)}
+#status{top:12px;left:12px}
+#prof{font-size:24px;font-weight:700}
+#mapaBox{top:12px;right:12px;padding:6px;text-align:center}
+#mapa{width:140px;height:140px;display:block}
+#missao{top:12px;left:50%;transform:translateX(-50%);text-align:center;font-size:14px;max-width:38vw}
+#aviso{position:fixed;left:50%;top:26%;transform:translateX(-50%);width:90%;text-align:center;font-size:18px;text-shadow:0 0 12px #000;pointer-events:none;opacity:0;transition:opacity .4s}
+#scan{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);text-align:center;pointer-events:none;font-size:13px}
+#scan .barra{margin:6px auto;width:180px}
+#scanBarra{background:#6dffb0}
+#botoes{position:fixed;left:0;right:0;bottom:10px;display:none;justify-content:space-between;align-items:flex-end;padding:0 10px}
+.grupo{display:grid;gap:6px;grid-template-columns:repeat(3,54px)}
+.grupo button{height:48px;border-radius:12px;border:1px solid rgba(90,220,255,.4);background:rgba(3,30,52,.6);color:#fff;font-size:12px;touch-action:none}
+.tela{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;padding:24px;text-align:center;background:rgba(1,8,18,.82)}
+#inicio{display:flex;background:linear-gradient(rgba(1,10,22,.35),rgba(1,6,14,.9))}
+h1{font-size:clamp(56px,14vw,130px);letter-spacing:.3em;margin-right:-.3em;font-weight:200;text-shadow:0 0 30px #27d7ff,0 0 80px #0a78c0}
+h2{font-size:30px;font-weight:300;letter-spacing:3px}
+p{max-width:620px;line-height:1.6;margin-top:10px;color:#b5dbe8}
+.grande{margin-top:24px;padding:13px 40px;font-size:17px;letter-spacing:3px;border-radius:40px;border:1px solid #6ff0ff;background:rgba(20,150,200,.3);color:#fff;cursor:pointer;flex-shrink:0}
+#lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;width:100%;max-width:760px;margin-top:16px}
+#lista div{padding:12px;border-radius:10px;border:1px solid rgba(90,220,255,.25);background:rgba(5,30,52,.7);font-size:13px;line-height:1.5;text-align:left}
+</style>
+</head>
+<body>
+<div id="vinheta"></div><div id="dano"></div>
+
+<div id="hud">
+  <div class="caixa" id="status">
+    <div class="rotulo">Profundidade</div><div id="prof">0 m</div>
+    <div class="rotulo">Oxigênio</div><div class="barra"><div id="o2"></div></div>
+    <div class="rotulo">Casco</div><div class="barra"><div id="casco"></div></div>
+  </div>
+  <div class="caixa" id="missao"></div>
+  <div class="caixa" id="mapaBox"><canvas id="mapa" width="280" height="280"></canvas><div class="rotulo">Sonar</div></div>
+  <div id="aviso"></div>
+  <div id="zona">O ABISMO</div>
+  <div id="alerta"></div>
+  <div id="scan"><div id="scanNome"></div><div class="barra"><div id="scanBarra"></div></div></div>
+  <div id="botoes">
+    <div class="grupo">
+      <button id="abrirLoja">Loja</button><button data-k="KeyW">W<br>Frente</button><button id="btSoltar">Soltar</button>
+      <button data-k="KeyA">A<br>Lado</button><button data-k="KeyS">S<br>Ré</button><button data-k="KeyD">D<br>Lado</button>
+    </div>
+    <div class="grupo">
+      <button id="btMissil">Míssil</button><span></span><span></span>
+      <button data-k="KeyE">Scan</button><button data-k="ArrowUp">▲<br>Subir</button><button id="abrirCat">Catá-<br>logo</button>
+      <button data-k="ArrowLeft">◀<br>Virar</button><button data-k="ArrowDown">▼<br>Descer</button><button data-k="ArrowRight">▶<br>Virar</button>
+    </div>
+  </div>
+</div>
+
+<div class="tela" id="inicio">
+  <h1>ABYSS</h1>
+  <p>Três faróis antigos estão perdidos no oceano. Encontre todos para abrir a Fenda Abissal, o verdadeiro Abyss, e mergulhe nela.</p>
+  <p class="so-pc"><b>WASD</b> andar · <b>↑ ↓</b> subir e descer · <b>← →</b> virar · <b>E</b> (segurar) escanear · <b>C</b> catálogo · <b>F</b> míssil · <b>G</b> soltar</p>
+  <p class="so-toque">Use os botões na tela. Segure <b>Scan</b> para escanear.</p>
+  <p>Recupere oxigênio perto da superfície ou nas colunas de bolhas. Perto da superfície o casco também é consertado.</p>
+  <p>Aperte <b>L</b> ou o botão <b>Loja</b> para melhorar o submarino. Seu progresso de peixes e níveis fica salvo.</p>
+  <button class="grande" id="jogar">MERGULHAR</button>
+  <button class="grande" id="zerar" style="font-size:12px;padding:8px 20px;margin-top:12px">APAGAR PROGRESSO</button>
+</div>
+<div class="tela" id="catalogo"><h2 id="catTitulo"></h2><div id="lista"></div><button class="grande" id="fecharCat">VOLTAR</button></div>
+<div class="tela" id="loja"><h2 id="lojaTitulo"></h2><p>Escaneie peixes diferentes para liberar os níveis.</p><div id="itens"></div><button class="grande" id="fecharLoja">VOLTAR</button></div>
+<div class="tela" id="fim"><h2 id="titulo"></h2><p id="resumo"></p><button class="grande" id="denovo">JOGAR DE NOVO</button></div>
+<div class="tela" id="erro"><h2>Não foi possível carregar o 3D</h2><p>Verifique a internet e abra a página novamente.</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+if (!window.THREE) { $('inicio').style.display='none'; $('erro').style.display='flex'; }
+else iniciar();
+
+function iniciar(){
+const celular = matchMedia('(hover: none) and (pointer: coarse)').matches;
+document.body.classList.toggle('toque', celular);
+const R = (a,b) => a + Math.random()*(b-a);
+const clamp = THREE.MathUtils.clamp;
+const V = (x=0,y=0,z=0) => new THREE.Vector3(x,y,z);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setSize(innerWidth,innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const corRasa = new THREE.Color(0x0c648a), corFunda = new THREE.Color(0x020d1c);
+scene.background = corRasa.clone();
+scene.fog = new THREE.FogExp2(corRasa.getHex(), .016);
+const camera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, .1, 400);
+const ceu = new THREE.HemisphereLight(0x9fe8ff, 0x15283a, 1); scene.add(ceu);
+const sol = new THREE.DirectionalLight(0xbdefff, .9); sol.position.set(20,60,10); scene.add(sol);
+const mat = (color, extra={}) => new THREE.MeshStandardMaterial(Object.assign({color,roughness:.7,metalness:.1},extra));
+
+const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+const cx = cv.getContext('2d'), g = cx.createRadialGradient(32,32,0,32,32,32);
+g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(.25,'rgba(255,255,255,.55)'); g.addColorStop(1,'rgba(255,255,255,0)');
+cx.fillStyle = g; cx.fillRect(0,0,64,64);
+const texBrilho = new THREE.CanvasTexture(cv);
+function brilho(cor, tam, op=1){
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:texBrilho,color:cor,opacity:op,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  s.scale.set(tam,tam,1); return s;
+}
+const luzMat = (color, opacity) => new THREE.MeshBasicMaterial({color,opacity,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
+
+/* ---------- SUBMARINO ---------- */
+const sub = new THREE.Group(); sub.rotation.order = 'YXZ'; scene.add(sub);
+const casco = mat(0x4a657d,{metalness:.7,roughness:.32}), escuro = mat(0x1d2e3d,{metalness:.8,roughness:.4});
+const detalhe = mat(0xff8a1f,{metalness:.4,roughness:.35,emissive:0x3a1600});
+function peca(geo,m,x=0,y=0,z=0){ const o = new THREE.Mesh(geo,m); o.position.set(x,y,z); sub.add(o); return o; }
+const perfil = [[0,-3.3],[.08,-3.15],[.18,-2.7],[.34,-1.9],[.45,-1],[.5,0],[.5,1],[.46,1.8],[.33,2.5],[.16,2.95],[0,3.1]]
+  .map(p => new THREE.Vector2(p[0],p[1]));
+peca(new THREE.LatheGeometry(perfil,40), casco).rotation.x = Math.PI/2; // nariz em -Z
+[-1.7,1.6].forEach(z => peca(new THREE.TorusGeometry(z<0?.37:.475,.035,8,40), detalhe, 0,0,z));
+peca(new THREE.CylinderGeometry(.24,.34,.55,24), casco, 0,.68,-.3).scale.z = 2;
+peca(new THREE.CylinderGeometry(.25,.25,.07,24), detalhe, 0,.98,-.3).scale.z = 2;
+peca(new THREE.CylinderGeometry(.035,.035,.6,8), escuro, 0,1.28,-.45);
+peca(new THREE.BoxGeometry(1.9,.06,.4), escuro, 0,0,2.35);
+peca(new THREE.BoxGeometry(.06,1.35,.4), escuro, 0,0,2.35);
+peca(new THREE.BoxGeometry(1.25,.05,.3), escuro, 0,.66,-.55);
+const vidro = mat(0x9ff6ff,{emissive:0x55ddff,emissiveIntensity:1.1});
+[-1,1].forEach(l => [-.9,-.25,.4,1.05].forEach(z => peca(new THREE.SphereGeometry(.085,12,10), vidro, l*.47,.08,z).scale.x=.4));
+const helice = new THREE.Group(); helice.position.z = 3.18; sub.add(helice);
+for(let i=0;i<5;i++){
+  const b = new THREE.Group(); b.rotation.z = i*Math.PI*2/5;
+  const pa = new THREE.Mesh(new THREE.SphereGeometry(.22,10,8), detalhe);
+  pa.scale.set(.5,1.6,.12); pa.position.y = .3; pa.rotation.y = .6; b.add(pa); helice.add(b);
+}
+const c_=sub.children; // antena; asa e anel; leme; torre e anel
+const partes=[[c_[5]],[c_[8],c_[1]],[c_[6]],[c_[3],c_[4],c_[7],c_[2]]].map((p,i)=>({limite:[75,50,30,15][i],pecas:p}));
+const lampada = brilho(0xaef4ff,1.3); lampada.position.set(0,-.1,-3.35); sub.add(lampada);
+const holofote = new THREE.SpotLight(0xd5faff,2.8,75,.55,.6,1);
+holofote.position.set(0,0,-3.2); holofote.target.position.set(0,-3,-20); sub.add(holofote, holofote.target);
+const feixe = new THREE.Mesh(new THREE.ConeGeometry(2.4,12,32,1,true), luzMat(0x8fe8ff,.045));
+feixe.rotation.x = Math.PI/2; feixe.position.z = -9.2; sub.add(feixe);
+
+/* ---------- MELHORIAS (aparecem conforme o nível) ---------- */
+const niveis = [
+  {nome:'Explorador',req:0,texto:'Submarino inicial.',cor:0x4a657d,det:0xff8a1f},
+  {nome:'Turbo',req:2,texto:'Motores laterais. 20% mais rápido e gasta menos oxigênio.',cor:0x1f8a7a,det:0xffd23a},
+  {nome:'Abissal',req:4,texto:'Casco reforçado que aguenta a pressão do Abismo.',cor:0x2a2f3a,det:0xd9a520},
+  {nome:'Caçador',req:6,texto:'Holofotes, scanner melhor, mísseis e casco para lugares secretos.',cor:0x8c2f39,det:0xf4f1de},
+  {nome:'Lenda do Abyss',req:8,texto:'Velocidade máxima, metade do dano e muito menos gasto de oxigênio.',cor:0x241a3d,det:0x00ffd0}
+];
+const extras = niveis.map(() => { const g=new THREE.Group(); sub.add(g); return g; });
+function extra(n,geo,m,x,y,z){ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); extras[n].add(o); return o; }
+[-1,1].forEach(l => {
+  extra(1,new THREE.CylinderGeometry(.22,.16,1.3,14),escuro,l*.85,-.1,1).rotation.x=Math.PI/2;
+  extra(1,new THREE.TorusGeometry(.2,.05,8,20),detalhe,l*.85,-.1,1.65);
+  extra(1,new THREE.BoxGeometry(.4,.07,.3),escuro,l*.55,-.1,1);
+  [-1.2,0,1.2].forEach(z => extra(2,new THREE.BoxGeometry(.12,.3,.9),detalhe,l*.5,-.2,z));
+  extra(3,new THREE.SphereGeometry(.2,14,10),escuro,l*.45,-.3,-2);
+  const b=brilho(0xfff2b0,1.6); b.position.set(l*.45,-.3,-2.25); extras[3].add(b);
+  extra(4,new THREE.BoxGeometry(1.3,.05,.5),new THREE.MeshBasicMaterial({color:0x00ffd0}),l*1,.05,.2).rotation.y=-l*.5;
+});
+[-2.2,-.9,.9,2.2].forEach(z => extra(2,new THREE.TorusGeometry(Math.abs(z)>2?.3:.5,.06,8,36),escuro,0,0,z));
+const auraSub = brilho(0x8a4dff,7,.3); extras[4].add(auraSub);
+let nivel = 0;
+function aplicarNivel(n){
+  nivel = n;
+  casco.color.setHex(niveis[n].cor); detalhe.color.setHex(niveis[n].det);
+  detalhe.emissive.setHex(niveis[n].det); detalhe.emissiveIntensity = .2;
+  extras.forEach((g,i) => g.visible = i<=n);
+  holofote.intensity = n>=3 ? 4 : 2.8; holofote.distance = n>=3 ? 110 : 75;
+}
+
+/* ---------- MUNDO ---------- */
+const LIMITE = 180;
+const posFarois = [[-125,-95],[135,-55],[20,140]];
+// onde começa o Abismo: contorna o mapa todo e chega mais perto pelo leste (+x)
+function borda(x,z){
+  const r = Math.hypot(x,z)||1;
+  return 185 - 60*Math.pow(Math.max(0,x/r),40);
+}
+function fundo(x,z){
+  const queda = clamp((Math.hypot(x,z)-borda(x,z))/22, 0, 1);
+  const h = -52 + 7*Math.sin(x*.035)*Math.cos(z*.03) + 4*Math.sin((x+z)*.07) + 2*Math.cos(x*.13-z*.11);
+  const t = clamp((Math.hypot(x,z)-22)/25, 0, 1); // plano no centro, onde fica a fenda
+  return -56 + (h+56)*t - queda*queda*(3-2*queda)*(80 + 5*Math.sin(x*.06)*Math.cos(z*.05));
+}
+const chaoGeo = new THREE.PlaneGeometry(700,700,230,230); chaoGeo.rotateX(-Math.PI/2);
+const cp = chaoGeo.attributes.position;
+for(let i=0;i<cp.count;i++) cp.setY(i, fundo(cp.getX(i), cp.getZ(i)));
+chaoGeo.computeVertexNormals();
+scene.add(new THREE.Mesh(chaoGeo, mat(0x2b5266,{roughness:1,flatShading:true})));
+
+function rochaGeo(r){
+  const geo = new THREE.IcosahedronGeometry(r,1), p = geo.attributes.position;
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i), k = 1 + .25*Math.sin(x*3.1+y*1.7)*Math.cos(z*2.3+x);
+    p.setXYZ(i,x*k,y*k,z*k);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+// ponto aleatório longe da fenda
+function ponto(){ let x,z; do{ x=R(-LIMITE,LIMITE); z=R(-LIMITE,LIMITE); }while(Math.hypot(x,z)<28 || Math.hypot(x,z)>borda(x,z)-8); return [x,z]; }
+
+const escaneaveis = [], obstaculos = [];
+const catalogo = {
+  lanterna:{nome:'Peixe-brasa',tipo:'Peixe',info:'Espécie fictícia. Cardumes de cor quente que nadam em águas mais rasas.'},
+  safira:{nome:'Peixe-safira',tipo:'Peixe',info:'Espécie fictícia. Pequeno, rápido e azul, anda em grupos grandes.'},
+  fantasma:{nome:'Arraia-fantasma',tipo:'Peixe',info:'Espécie fictícia. Grande e pálida, desliza perto do fundo.'},
+  dragao:{nome:'Peixe-dragão abissal',tipo:'Peixe',info:'Versão fictícia do jogo. Brilha no escuro das profundezas.'},
+  pipoca:{nome:'Peixe-pipoca',tipo:'Peixe',info:'Espécie fictícia. Amarelo e agitado, fácil de achar em águas rasas.'},
+  agulha:{nome:'Agulha-prateada',tipo:'Peixe',info:'Espécie fictícia. Corpo fino e comprido que reflete a luz.'},
+  lua:{nome:'Peixe-lua rosado',tipo:'Peixe',info:'Espécie fictícia. Redondo, grande e muito lento.'},
+  enguia:{nome:'Enguia-neon',tipo:'Peixe',info:'Espécie fictícia. Longa, roxa e brilhante, vive perto do fundo.'},
+  basalto:{nome:'Basalto',tipo:'Rocha',info:'Rocha vulcânica escura, formada quando a lava esfria rapidamente.'},
+  sedimentar:{nome:'Rocha sedimentar',tipo:'Rocha',info:'Formada por camadas de sedimentos acumuladas e compactadas com o tempo.'},
+  chamine:{nome:'Chaminé hidrotermal',tipo:'Formação',info:'Solta água muito quente e rica em minerais no fundo do mar.'},
+  nodulo:{nome:'Nódulo de manganês',tipo:'Mineral',info:'Bolota rica em metais que cresce muito devagar, ao longo de milhões de anos.'}
+};
+const achados = new Set();
+
+// rochas
+const mBasalto = mat(0x27333d,{flatShading:true}), mSedi = mat(0xa88660,{flatShading:true}), mNodulo = mat(0x3b2d4a,{metalness:.7,flatShading:true,emissive:0x140a22});
+function rocha(id, x, z, r, m){
+  const o = new THREE.Mesh(rochaGeo(r), m); o.position.set(x, fundo(x,z)+r*.55, z); o.rotation.y = R(0,6); scene.add(o);
+  obstaculos.push({p:o.position,r:r*.95}); escaneaveis.push({o,id,r});
+}
+for(let i=0;i<70;i++){ const [x,z]=ponto(); rocha('basalto',x,z,R(2,6),mBasalto); }
+for(let i=0;i<45;i++){
+  const [x,z]=ponto(), r=R(2,4.5); rocha('sedimentar',x,z,r,mSedi);
+  escaneaveis[escaneaveis.length-1].o.scale.y = .55;
+}
+for(let i=0;i<25;i++){ const [x,z]=ponto(); rocha('nodulo',x,z,R(.8,1.3),mNodulo); }
+const fumaca = [];
+for(let i=0;i<9;i++){
+  const [x,z]=ponto(), o = new THREE.Group(); o.position.set(x,fundo(x,z),z);
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(.7,2,8,9), mat(0x4a3a35,{flatShading:true})); t.position.y=4; o.add(t);
+  const b = brilho(0xff7b35,4,.7); b.position.y=8.3; o.add(b);
+  for(let j=0;j<8;j++){ const s=brilho(0x8899aa,2,.25); o.add(s); fumaca.push({s,f:j/8}); }
+  scene.add(o); obstaculos.push({p:V(x,fundo(x,z)+3,z),r:2}); escaneaveis.push({o,id:'chamine',r:2,dy:5});
+}
+
+// corais
+const cores = [0xff4f8b,0x8f5bff,0x22e6c4,0xffa23a,0x39b6ff];
+const coralMats = cores.map(c => mat(c,{emissive:c,emissiveIntensity:.5}));
+const galhoGeo = new THREE.CylinderGeometry(.05,.2,1,6), pontaGeo = new THREE.SphereGeometry(.18,8,6);
+for(let i=0;i<220;i++){
+  const [x,z]=ponto(), p = new THREE.Group(), k = i%5;
+  for(let j=0;j<4;j++){
+    const h=R(1,3.5), a=new THREE.Mesh(galhoGeo,coralMats[k]), b=new THREE.Mesh(pontaGeo,coralMats[k]);
+    const px=R(-1,1), pz=R(-1,1); a.scale.y=h; a.position.set(px,h/2,pz); b.position.set(px,h,pz); p.add(a,b);
+  }
+  if(i%3===0){ const l=brilho(cores[k],4,.3); l.position.y=2; p.add(l); }
+  p.position.set(x,fundo(x,z),z); scene.add(p);
+}
+
+// peixes
+const corpoGeo = new THREE.SphereGeometry(.3,10,8), caudaGeo = new THREE.ConeGeometry(.22,.4,4);
+function peixe(m){
+  const p = new THREE.Group(), c = new THREE.Mesh(corpoGeo,m), t = new THREE.Mesh(caudaGeo,m);
+  c.scale.set(.45,.8,1.8); t.position.z=.68; t.rotation.x=-Math.PI/2; p.add(c,t); return p;
+}
+const especies = [
+  {id:'lanterna',cor:0xff8a3d,n:12,grupos:14,alt:[18,38],tam:1,vel:.12},
+  {id:'safira',cor:0x2f9bff,n:16,grupos:12,alt:[10,30],tam:.7,vel:.18},
+  {id:'fantasma',cor:0xd8f4ff,n:3,grupos:9,alt:[3,7],tam:2.6,vel:.06},
+  {id:'dragao',cor:0x4dffa0,n:4,grupos:9,alt:[3,10],tam:1.8,vel:.09},
+  {id:'pipoca',cor:0xffe135,n:10,grupos:10,alt:[25,45],tam:.8,vel:.15},
+  {id:'agulha',cor:0xc9d6e3,n:9,grupos:9,alt:[15,30],tam:1,vel:.2,forma:[.5,.5,1.8]},
+  {id:'lua',cor:0xff8fc8,n:3,grupos:9,alt:[12,25],tam:2,vel:.05,forma:[.8,2,.7]},
+  {id:'enguia',cor:0xb44dff,n:4,grupos:9,alt:[3,8],tam:1.3,vel:.1,forma:[.6,.6,3]}
+];
+const cardumes = [];
+especies.forEach(e => {
+  const m = mat(e.cor,{emissive:e.cor,emissiveIntensity:e.id==='dragao'?.8:.18,metalness:.4,roughness:.35});
+  for(let i=0;i<e.grupos;i++){
+    // o primeiro grupo de cada espécie fica perto do ponto de partida
+    const [x,z] = i===0 ? [R(-45,45), R(-55,-30)] : ponto(), o = new THREE.Group();
+    for(let j=0;j<e.n;j++){ const p=peixe(m); p.scale.setScalar(e.tam); p.position.set(R(-4,4),R(-2,2),R(-4,4)); p.userData.y=p.position.y; if(e.forma) p.scale.multiply(V(...e.forma)); o.add(p); }
+    if(e.id==='dragao'){ o.add(brilho(e.cor,6,.3)); }
+    const y = Math.min(-6, fundo(x,z)+R(...e.alt));
+    scene.add(o); cardumes.push({o,x,y,z,a:R(0,6),raio:R(8,18),vel:e.vel});
+    escaneaveis.push({o,id:e.id,r:4});
+  }
+});
+
+// perigos
+const perigos = [], metal = mat(0x2b3038,{metalness:.8,roughness:.4});
+function criarMina(){
+  const o = new THREE.Group(); o.add(new THREE.Mesh(new THREE.SphereGeometry(.9,20,16), metal));
+  [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].forEach(d => {
+    const l = brilho(0xff2a3a,.9); l.position.set(...d).multiplyScalar(1.2); o.add(l);
+  });
+  return o;
+}
+const medusaMat = mat(0xd66bff,{emissive:0x8a22cc,transparent:true,opacity:.72});
+function criarMedusa(){
+  const o = new THREE.Group();
+  o.add(new THREE.Mesh(new THREE.SphereGeometry(1,20,12,0,Math.PI*2,0,Math.PI/2), medusaMat));
+  for(let i=0;i<8;i++){
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(.05,.01,2,5), medusaMat);
+    t.position.set(Math.cos(i*.8)*.6,-1,Math.sin(i*.8)*.6); o.add(t);
+  }
+  o.add(brilho(0xc060ff,4,.4)); return o;
+}
+for(let i=0;i<95;i++){
+  const mina = i<40, [x,z]=ponto(), y = Math.min(-9, fundo(x,z)+R(4,28)), o = mina?criarMina():criarMedusa();
+  o.position.set(x,y,z); scene.add(o); perigos.push({o,y,mina,fase:R(0,6),ativo:true});
+}
+
+// o chão do Abismo: rochas, corais luminosos, cristais, espécies e bolhas
+const FIM = 90;
+const CHAO = -55; // abaixo disto, fora do precipício, é o Abismo (550 m) // distância entre a beirada e a barreira do polvo
+function pontoAbismo(min=28,max=92){
+  const a=R(0,Math.PI*2), r=borda(Math.cos(a),Math.sin(a))+R(min,max);
+  return [Math.cos(a)*r, Math.sin(a)*r];
+}
+for(let i=0;i<110;i++){ const [x,z]=pontoAbismo(); rocha('basalto',x,z,R(2,6),mBasalto); }
+for(let i=0;i<40;i++){ const [x,z]=pontoAbismo(); rocha('nodulo',x,z,R(.8,1.4),mNodulo); }
+for(let i=0;i<150;i++){
+  const [x,z]=pontoAbismo(), o=new THREE.Group(), k=i%5;
+  for(let j=0;j<3;j++){ const h=R(2,5), a=new THREE.Mesh(galhoGeo,coralMats[k]), b=new THREE.Mesh(pontaGeo,coralMats[k]);
+    const px=R(-1.5,1.5), pz=R(-1.5,1.5); a.scale.y=h; a.position.set(px,h/2,pz); b.position.set(px,h,pz); o.add(a,b); }
+  const l=brilho(cores[k],7,.35); l.position.y=2.5; o.add(l); o.position.set(x,fundo(x,z),z); scene.add(o);
+}
+['dragao','enguia','fantasma','lua'].forEach(id => {
+  const e = especies.find(v => v.id===id), m = mat(e.cor,{emissive:e.cor,emissiveIntensity:.7});
+  for(let i=0;i<8;i++){
+    const [x,z]=pontoAbismo(35,80), o=new THREE.Group();
+    for(let j=0;j<e.n+2;j++){ const p=peixe(m); p.scale.setScalar(e.tam*1.3); if(e.forma) p.scale.multiply(V(...e.forma));
+      p.position.set(R(-5,5),R(-2,2),R(-5,5)); p.userData.y=p.position.y; o.add(p); }
+    o.add(brilho(e.cor,8,.3));
+    const y=fundo(x,z)+R(6,18); scene.add(o); cardumes.push({o,x,y,z,a:R(0,6),raio:R(8,16),vel:e.vel});
+    escaneaveis.push({o,id,r:4});
+  }
+});
+
+// colunas de oxigênio
+const fontes = [[0,-25],[-70,-40],[75,-20],[15,75],[-80,80],[100,90],[-100,-20],[60,-110]];
+for(let i=0;i<8;i++){ const a=i*Math.PI/4, r=borda(Math.cos(a),Math.sin(a))+55; fontes.push([Math.cos(a)*r, Math.sin(a)*r]); }
+const bolhasFonte = [];
+fontes.forEach(([x,z]) => {
+  const base = fundo(x,z);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(2.5,2.5,-base,20,1,true), luzMat(0x55dfff,.05));
+  col.position.set(x,base/2,z); scene.add(col);
+  for(let i=0;i<22;i++){ const s=brilho(0xbdf6ff,R(.3,.9),.7); scene.add(s); bolhasFonte.push({s,x,z,base,f:i/22}); }
+});
+
+// os 3 faróis
+const farois = posFarois.map(([x,z]) => {
+  const o = new THREE.Group(), base = fundo(x,z); o.position.set(x,base,z);
+  const pedra = mat(0x8796a0,{flatShading:true}), vermelho = mat(0xb8332e);
+  for(let i=0;i<5;i++){
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(1.8-i*.22,2.02-i*.22,2,12), i%2?vermelho:pedra); s.position.y=1+i*2; o.add(s);
+  }
+  const cristal = new THREE.Mesh(new THREE.OctahedronGeometry(1.3), mat(0xffe28a,{emissive:0xffb020,emissiveIntensity:1}));
+  cristal.position.y = 12; o.add(cristal);
+  const halo = brilho(0xffc94a,12,.8); halo.position.y=12; o.add(halo);
+  const coluna = new THREE.Mesh(new THREE.CylinderGeometry(.6,1.5,70,14,1,true), luzMat(0xffd56a,.16)); coluna.position.y=47; o.add(coluna);
+  const giro = new THREE.Group(); giro.position.y=12; o.add(giro);
+  [-1,1].forEach(l => { const f=new THREE.Mesh(new THREE.ConeGeometry(3,24,20,1,true), luzMat(0xfff0b0,.08)); f.rotation.z=l*Math.PI/2; f.position.x=l*12; giro.add(f); });
+  scene.add(o); obstaculos.push({p:V(x,base+4,z),r:2.2});
+  return {o,x,z,y:base+12,cristal,halo,coluna,giro,pego:false};
+});
+
+// a fenda abissal
+const fenda = new THREE.Group(); fenda.position.y = -55.7; scene.add(fenda);
+const buraco = new THREE.Mesh(new THREE.CircleGeometry(12,48), new THREE.MeshBasicMaterial({color:0x000000,fog:false}));
+buraco.rotation.x = -Math.PI/2; fenda.add(buraco);
+const anel = new THREE.Mesh(new THREE.RingGeometry(11.5,14,48), luzMat(0xa040ff,.8)); anel.rotation.x=-Math.PI/2; anel.position.y=.1; fenda.add(anel);
+const aura = new THREE.Mesh(new THREE.CylinderGeometry(12,9,60,40,1,true), luzMat(0x8030ff,.1)); aura.position.y=30; fenda.add(aura);
+for(let i=0;i<26;i++){ // pedras ao redor
+  const a=i/26*Math.PI*2, s=new THREE.Mesh(rochaGeo(R(1,2.4)), mBasalto);
+  s.position.set(Math.cos(a)*R(15,18), -55, Math.sin(a)*R(15,18)); scene.add(s);
+}
+
+// o polvo gigante
+const polvo = new THREE.Group(); polvo.visible=false; scene.add(polvo);
+const pc = document.createElement('canvas'); pc.width=pc.height=256;
+const px2 = pc.getContext('2d'); px2.fillStyle='#8e2444'; px2.fillRect(0,0,256,256);
+for(let i=0;i<650;i++){
+  px2.fillStyle = ['rgba(45,4,30,.45)','rgba(230,95,110,.35)','rgba(255,170,150,.22)'][i%3];
+  px2.beginPath(); px2.arc(R(0,256),R(0,256),R(1,7),0,7); px2.fill();
+}
+const texPele = new THREE.CanvasTexture(pc); texPele.wrapS=texPele.wrapT=THREE.RepeatWrapping;
+const pele = mat(0xffffff,{map:texPele,emissive:0x2a0612,roughness:.38,metalness:.15});
+const ventosa = mat(0xf2b6b0,{emissive:0x4a1c20,roughness:.5});
+// manto: esfera deformada, alongada para trás, com rugas
+const mg = new THREE.SphereGeometry(6,64,48), mp = mg.attributes.position;
+for(let i=0;i<mp.count;i++){
+  const x=mp.getX(i), y=mp.getY(i), z=mp.getZ(i), alto=Math.max(0,y/6);
+  const k = 1 + .045*Math.sin(x*1.9)*Math.sin(y*2.3)*Math.sin(z*1.7) + .02*Math.sin(x*5+y*4+z*3);
+  mp.setXYZ(i, x*k*(1+alto*.18), y*k*(y>0?1.6:.9), (z - alto*alto*4.5)*k);
+}
+mg.computeVertexNormals();
+const manto = new THREE.Mesh(mg,pele); polvo.add(manto);
+// boca com bico, embaixo da cabeça
+const bocaP=new THREE.Mesh(new THREE.SphereGeometry(1.9,20,14),mat(0x22030a)); bocaP.position.set(0,-3.4,4.3); bocaP.scale.set(1,.75,.6); polvo.add(bocaP);
+const bicos=[1,-1].map(l => { const b=new THREE.Mesh(new THREE.ConeGeometry(.9,2,10),mat(0x2b1a10,{roughness:.2,metalness:.5})); b.position.set(0,-3.4+l*1,5.4); b.rotation.x=l>0?Math.PI*.8:Math.PI*.2; polvo.add(b); return b; });
+[-1,1].forEach(l => {
+  const bolsa=new THREE.Mesh(new THREE.SphereGeometry(2.2,24,18),pele); bolsa.position.set(l*3.4,.3,4.1); polvo.add(bolsa);
+  const olho=new THREE.Mesh(new THREE.SphereGeometry(1.35,24,18),mat(0xffc400,{emissive:0xff9500,emissiveIntensity:.9,roughness:.15})); olho.position.set(l*3.5,.4,5.5); polvo.add(olho);
+  const pupila=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),mat(0x050000,{roughness:.05})); pupila.scale.set(1.7,.38,.5); pupila.position.set(l*3.5,.4,6.75); polvo.add(pupila);
+  const palpebra=new THREE.Mesh(new THREE.TorusGeometry(1.45,.42,12,24,Math.PI),pele); palpebra.position.set(l*3.5,.75,6); palpebra.rotation.z=-l*.35; polvo.add(palpebra);
+  const luz=brilho(0xffa200,5,.45); luz.position.set(l*3.5,.4,7); polvo.add(luz);
+});
+const luzPolvo = new THREE.PointLight(0xff5577,1.6,70); luzPolvo.position.set(0,2,16); polvo.add(luzPolvo);
+// tentáculos: tubos que afinam e se mexem
+const ANEIS=36, LADOS=12;
+const tentaculos = [];
+for(let i=0;i<8;i++){
+  const geo=new THREE.BufferGeometry(), pos=new Float32Array(ANEIS*(LADOS+1)*3), uv=new Float32Array(ANEIS*(LADOS+1)*2), idx=[];
+  for(let j=0;j<ANEIS;j++) for(let l=0;l<=LADOS;l++){
+    const n=j*(LADOS+1)+l; uv[n*2]=l/LADOS; uv[n*2+1]=j/9;
+    if(j<ANEIS-1 && l<LADOS) idx.push(n,n+1,n+LADOS+1, n+1,n+LADOS+2,n+LADOS+1);
+  }
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3)); geo.setAttribute('uv',new THREE.BufferAttribute(uv,2)); geo.setIndex(idx);
+  const m=new THREE.Mesh(geo,pele); m.frustumCulled=false; polvo.add(m);
+  const chupas=[];
+  for(let j=2;j<34;j+=2){ const c=new THREE.Mesh(new THREE.TorusGeometry(.42,.17,8,14),ventosa); polvo.add(c); chupas.push({c,j}); }
+  tentaculos.push({geo,pos,chupas,a:(i+.5)*Math.PI/4,linha:Array.from({length:ANEIS},()=>V())});
+}
+const esfrega=[];
+const tg=V(), n1=V(), n2=V(), cima=V(0,1,0), dentro=V();
+// fecha: 0 = solto, 1 = agarrando o submarino (alvo)
+function mexerPolvo(fecha,alvo,jato=0){
+  tentaculos.forEach((t,i) => {
+    const agarra = Math.sin(t.a)>0 ? fecha : 0; // só os da frente agarram
+    for(let j=0;j<ANEIS;j++){
+      const k=j/(ANEIS-1), onda=Math.sin(tempo*3-k*7+i)*k*2.2, raio=3+k*15, a=t.a+onda*.07;
+      const c=t.linha[j];
+      c.set(Math.cos(a)*raio, -4 - Math.sin(k*Math.PI)*5 + k*k*17 + onda, Math.sin(a)*raio);
+      c.lerp(tmp2.set(Math.cos(t.a)*(2.5+Math.sin(k*3)*3), -4-k*24+Math.sin(tempo*9-k*8+i)*k, Math.sin(t.a)*(2.5+Math.sin(k*3)*3)), jato); // tentáculos esticados no salto
+      tmp2.set(alvo.x+Math.cos(t.a*3+k*14)*1.2*k, alvo.y+Math.sin(t.a*3+k*14)*1.2*k, alvo.z);
+      c.lerp(tmp2, agarra*k*k);
+      esfrega.forEach(e => { if(e.i===i) c.lerp(tmp2.set(e.x,e.y,e.z), Math.min(1,k*k*1.6)); });
+    }
+    for(let j=0;j<ANEIS;j++){
+      const c=t.linha[j], k=j/(ANEIS-1), r=1.7*Math.pow(1-k,.8)+.12;
+      tg.copy(t.linha[Math.min(j+1,ANEIS-1)]).sub(t.linha[Math.max(j-1,0)]).normalize();
+      n1.crossVectors(tg,cima).normalize(); n2.crossVectors(n1,tg).normalize();
+      for(let l=0;l<=LADOS;l++){
+        const ang=l/LADOS*Math.PI*2, co=Math.cos(ang)*r, se=Math.sin(ang)*r, n=(j*(LADOS+1)+l)*3;
+        t.pos[n]=c.x+n1.x*co+n2.x*se; t.pos[n+1]=c.y+n1.y*co+n2.y*se; t.pos[n+2]=c.z+n1.z*co+n2.z*se;
+      }
+    }
+    t.chupas.forEach(({c,j}) => {
+      const k=j/(ANEIS-1), r=1.7*Math.pow(1-k,.8)+.12;
+      tg.copy(t.linha[j+1]).sub(t.linha[j-1]).normalize();
+      n1.crossVectors(tg,cima).normalize(); dentro.crossVectors(n1,tg).normalize(); // lado de cima do braço
+      c.position.copy(t.linha[j]).addScaledVector(dentro,r*.93);
+      c.lookAt(tmp2.copy(c.position).addScaledVector(dentro,1).applyMatrix4(polvo.matrixWorld));
+      c.scale.setScalar(Math.max(.2,r*.75));
+    });
+    t.geo.attributes.position.needsUpdate=true; t.geo.computeVertexNormals();
+  });
+}
+const tmp2 = V(), alvoPolvo = V(), ancora = V(), pegaDe = V(), bocaMundo = V();
+const bolhasPolvo = [];
+for(let i=0;i<50;i++){ const b=brilho(0xbfefff,R(.6,2),0); scene.add(b); bolhasPolvo.push({b,a:R(0,6.3),d:R(2,13),f:R(0,1)}); }
+function atacarPolvo(){
+  estado='polvo'; polvoT=0; soltar(); polvo.visible=true; ancora.copy(sub.position); pegaDe.copy(sub.position);
+  bip(45,4,'sawtooth',.45);
+}
+function animarPolvo(dt){
+  if(estado!=='polvo') return;
+  polvoT+=dt; const t=polvoT;
+  const salto=clamp((t-.7)/1.2,0,1), k=salto-1, sobe=1+2.6*k*k*k+1.6*k*k; // passa do ponto e volta
+  const agarra=clamp((t-2)/.8,0,1), engole=clamp((t-3.1)/1.2,0,1), mergulha=clamp((t-4.6)/1.2,0,1);
+  polvo.position.set(ancora.x-Math.sin(yaw)*17, ancora.y-70+sobe*72-mergulha*mergulha*60, ancora.z-Math.cos(yaw)*17);
+  polvo.rotation.y=yaw; polvo.rotation.x=-Math.sin(salto*Math.PI)*.35; polvo.updateMatrixWorld();
+  manto.scale.set(1-Math.sin(salto*Math.PI)*.18+Math.sin(tempo*4)*.025, 1+Math.sin(salto*Math.PI)*.3, 1);
+  bicos.forEach((b,i) => b.position.y=-3.4+(i?-1:1)*(.7+Math.abs(Math.sin(t*7))*.9*agarra));
+  // boca no mundo
+  bocaMundo.set(polvo.position.x+Math.sin(yaw)*6, polvo.position.y-3.4, polvo.position.z+Math.cos(yaw)*6);
+  sub.position.copy(pegaDe).lerp(bocaMundo, engole*engole);
+  sub.scale.setScalar(1-clamp((engole-.45)*1.8,0,1)*.92);
+  sub.rotation.z=Math.sin(t*22)*.18*agarra*(1-engole);
+  mexerPolvo(agarra, alvoPolvo.set(0, sub.position.y-polvo.position.y, 17-engole*engole*11), 1-clamp((t-1.6)/.6,0,1));
+  bolhasPolvo.forEach(o => { const f=(o.f+t*.7)%1;
+    o.b.position.set(ancora.x-Math.sin(yaw)*17+Math.cos(o.a)*o.d, ancora.y-40+f*55, ancora.z-Math.cos(yaw)*17+Math.sin(o.a)*o.d);
+    o.b.material.opacity=Math.sin(f*Math.PI)*.6; });
+  if(engole>.9){ sub.visible=false; $('dano').style.opacity=.6; }
+  if(t>5.8){ bolhasPolvo.forEach(o=>o.b.material.opacity=0); terminar('ENGOLIDO PELO POLVO','O guardião saltou das profundezas, agarrou o submarino e engoliu.'); }
+}
+
+// superfície com ondas
+const supGeo = new THREE.PlaneGeometry(900,900,130,130); supGeo.rotateX(-Math.PI/2);
+const supMat = mat(0x1b8fb5,{transparent:true,opacity:.3,side:THREE.DoubleSide,flatShading:true,roughness:.22,metalness:.35});
+const superficie = new THREE.Mesh(supGeo, supMat); superficie.frustumCulled=false; scene.add(superficie);
+const ondaY = (x,z) => Math.sin(x*.16+tempo*1.4)*.22 + Math.sin(z*.21+tempo*1.1)*.18 + Math.sin((x+z)*.07+tempo*.8)*.2;
+
+// céu: sol e nuvens (só aparecem fora da água)
+const ceuGrupo = new THREE.Group(); scene.add(ceuGrupo);
+function noCeu(cor,tam,op,x,y,z){ const s=brilho(cor,tam,op); s.material.fog=false; s.position.set(x,y,z); ceuGrupo.add(s); return s; }
+noCeu(0xfff1b0,70,1,120,110,-250); noCeu(0xffffff,28,1,120,110,-249);
+const nuvemMat = new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,fog:false});
+for(let i=0;i<16;i++){
+  const n=new THREE.Group(), a=i/16*Math.PI*2; n.position.set(Math.cos(a)*R(150,260), R(45,80), Math.sin(a)*R(150,260));
+  for(let j=0;j<6;j++){ const b=new THREE.Mesh(new THREE.SphereGeometry(R(5,10),10,8),nuvemMat); b.position.set((j-3)*7,R(-1,3),R(-4,4)); b.scale.y=.45; n.add(b); }
+  ceuGrupo.add(n);
+}
+
+// ilhas
+const areia = mat(0xe8cf8e,{roughness:.95}), grama = mat(0x3f9b45,{flatShading:true}), rochedo = mat(0x6f7882,{flatShading:true});
+const tronco = mat(0x8a5a32), folha = mat(0x2fae55,{flatShading:true,side:THREE.DoubleSide});
+const ilhas = [[45,40,14],[-45,-90,19],[-110,40,16],[88,45,12],[-22,112,13]].map(([x,z,r]) => ({x,z,r}));
+const pessoas = [], fogos = [];
+function parte(g,geo,m,x,y,z){ const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); g.add(o); return o; }
+function pessoa(cor){
+  const o=new THREE.Group(), corpo=new THREE.Group(); o.add(corpo);
+  const pelePessoa=mat([0xf1c7a0,0xc68a5e,0x8d5a3b][Math.floor(R(0,3))]), roupa=mat(cor), calca=mat([0x2b3f66,0x5a4632,0x3d4a3d][Math.floor(R(0,3))]), preto=mat(0x1a1210);
+  parte(corpo,new THREE.CylinderGeometry(.24,.28,.75,12),roupa,0,1.18,0);
+  const cabeca=new THREE.Group(); cabeca.position.set(0,1.8,0); corpo.add(cabeca);
+  parte(cabeca,new THREE.SphereGeometry(.25,14,12),pelePessoa,0,0,0);
+  [-.09,.09].forEach(x => parte(cabeca,new THREE.SphereGeometry(.035,6,6),preto,x,.03,.23)); // olhos
+  parte(cabeca,new THREE.TorusGeometry(.07,.018,6,10,Math.PI),preto,0,-.08,.23).rotation.z=Math.PI; // sorriso
+  if(Math.random()<.5){ parte(cabeca,new THREE.CylinderGeometry(.42,.42,.05,16),mat(0xe4c56a),0,.16,0); parte(cabeca,new THREE.CylinderGeometry(.2,.23,.2,14),mat(0xe4c56a),0,.27,0); }
+  else parte(cabeca,new THREE.SphereGeometry(.27,14,10,0,Math.PI*2,0,Math.PI/2),preto,0,.03,-.02);
+  const membro=(x,y,m,comp,ponta,mp) => { const g=new THREE.Group(); g.position.set(x,y,0); corpo.add(g); parte(g,new THREE.CylinderGeometry(.085,.075,comp,8),m,0,-comp/2,0); parte(g,new THREE.SphereGeometry(ponta,8,6),mp,0,-comp,.03); return g; };
+  o.userData={corpo,cabeca,pernas:[membro(-.13,.82,calca,.76,.11,preto),membro(.13,.82,calca,.76,.11,preto)],bracos:[membro(-.35,1.5,roupa,.62,.09,pelePessoa),membro(.35,1.5,roupa,.62,.09,pelePessoa)]};
+  o.scale.setScalar(R(.85,1.12));
+  return o;
+}
+function palmeira(g,x,z,y){
+  let px=x, py=y; const inclina=R(-.25,.25);
+  for(let i=0;i<7;i++){ const t=parte(g,new THREE.CylinderGeometry(.22-i*.012,.27-i*.012,.95,8),tronco,px,py+.45,z); t.rotation.z=-inclina*i*.35; px+=inclina*i*.3; py+=.88; }
+  for(let i=0;i<8;i++){
+    const braco=new THREE.Group(); braco.position.set(px,py,z); braco.rotation.y=i*Math.PI/4; g.add(braco);
+    const f=parte(braco,new THREE.ConeGeometry(.55,3.6,5),folha,1.6,-.15,0); f.rotation.z=-Math.PI/2-.3; f.scale.z=.12;
+  }
+  for(let i=0;i<3;i++) parte(g,new THREE.SphereGeometry(.22,8,8),tronco,px+Math.cos(i*2)*.3,py-.25,z+Math.sin(i*2)*.3);
+}
+// contorno da ilha: uma montanha larga no fundo que afina até a praia
+const contorno = (r,base) => [[r*2.5,base],[r*2.05,base*.78],[r*1.65,base*.52],[r*1.35,base*.28],[r*1.15,-6],[r*1.08,-1.5],[r,.5],[r*.8,1.3],[0,1.7]];
+ilhas.forEach((il,n) => {
+  const g=new THREE.Group(); g.position.set(il.x,0,il.z); scene.add(g);
+  const r=il.r, base=fundo(il.x,il.z)-4;
+  il.perfil=contorno(r,base);
+  const pts=il.perfil.map(v=>new THREE.Vector2(v[0],v[1]));
+  const lg=new THREE.LatheGeometry(pts.slice(0,6),56), lp=lg.attributes.position;
+  for(let i=0;i<lp.count;i++){
+    const x=lp.getX(i), y=lp.getY(i), z=lp.getZ(i), a=Math.atan2(z,x);
+    const k=1+.11*Math.sin(a*5+y*.13+n)+.07*Math.sin(a*11-y*.3)+.04*Math.sin(y*.9+a*3);
+    const forca=clamp((-y-1.5)/8,0,1); // a praia continua redonda
+    lp.setXYZ(i, x*(1+(k-1)*forca), y, z*(1+(k-1)*forca));
+  }
+  lg.computeVertexNormals();
+  g.add(new THREE.Mesh(lg, mat(0x55707a,{flatShading:true,side:THREE.DoubleSide,roughness:1})));
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(pts.slice(5),56), areia));
+  for(let i=0;i<34;i++){ // pedras e corais na encosta
+    const a=R(0,6.3), y=R(base*.9,-4), d=raioIlha(il,y)*.96;
+    parte(g,rochaGeo(R(1.2,3.8)),rochedo,Math.cos(a)*d,y,Math.sin(a)*d).rotation.set(R(0,3),R(0,6),0);
+    if(i%3===0) parte(g,new THREE.ConeGeometry(.5,R(1.5,3),7),coralMats[i%5],Math.cos(a+.1)*d*1.05,y+1.5,Math.sin(a+.1)*d*1.05);
+  }
+  const morro=parte(g,new THREE.SphereGeometry(r*.55,24,12,0,Math.PI*2,0,Math.PI/2),grama,0,1.3,0); morro.scale.y=.28;
+  const topo = d => d<r*.55 ? Math.max(1.5, 1.3+.28*Math.sqrt((r*.55)**2-d*d)) : d<r*.8 ? 1.45 : 1;
+  for(let i=0;i<10;i++){ const a=R(0,6.3), d=R(r*.82,r*1.05); parte(g,rochaGeo(R(.3,1.2)),rochedo,Math.cos(a)*d,.6,Math.sin(a)*d).rotation.y=R(0,6); }
+  for(let i=0;i<Math.round(r*.4);i++){ const a=R(0,6.3), d=R(0,r*.45); palmeira(g,Math.cos(a)*d,Math.sin(a)*d,topo(d)-.3); }
+  for(let i=0;i<14;i++){ const a=R(0,6.3), d=R(0,r*.55); parte(g,new THREE.SphereGeometry(R(.3,.7),8,6),grama,Math.cos(a)*d,topo(d),Math.sin(a)*d).scale.y=.7; }
+  const novo = (cor,x,z,tipo) => {
+    const o=pessoa(cor); g.add(o); o.position.set(x,topo(Math.hypot(x,z)),z);
+    pessoas.push({o,il,topo,tipo,x,z,alvo:null,pausa:R(0,4),ang:R(0,6.3),passo:0,acenando:0,descanso:0,fase:R(0,9)}); return o;
+  };
+  const cores2=[0xe84a5f,0xffc93c,0x3fa7ff,0xffffff,0x9b5de5];
+  for(let i=0;i<3;i++){ const a=R(0,6.3); novo(cores2[(n+i)%5], Math.cos(a)*r*.68, Math.sin(a)*r*.68, 'passeia'); }
+  // fogueira com duas pessoas conversando
+  const fx=0, fz=-r*.7, fy=topo(r*.7);
+  for(let i=0;i<3;i++) parte(g,new THREE.CylinderGeometry(.1,.1,1.2,6),tronco,fx,fy+.12,fz).rotation.set(Math.PI/2,i*1.05,0);
+  const chama=brilho(0xff8a1f,2.2,.9); chama.position.set(fx,fy+.6,fz); g.add(chama); fogos.push(chama);
+  [-1.6,1.6].forEach((dx,i) => { novo(cores2[(n+3+i)%5], fx+dx, fz, 'conversa'); pessoas[pessoas.length-1].ang = dx<0?Math.PI/2:-Math.PI/2; });
+  if(n%2===0){ // cabana, cais e pescador
+    const casa=new THREE.Group(); casa.position.set(-r*.3,topo(r*.35),r*.25); g.add(casa);
+    parte(casa,new THREE.BoxGeometry(3.2,2,2.8),mat(0xb98653),0,1,0);
+    parte(casa,new THREE.ConeGeometry(2.8,1.7,4),mat(0xb5452f,{flatShading:true}),0,2.85,0).rotation.y=Math.PI/4;
+    parte(casa,new THREE.BoxGeometry(.8,1.3,.1),mat(0x4a2e18),0,.65,1.45);
+    [-.95,.95].forEach(x => parte(casa,new THREE.BoxGeometry(.6,.6,.1),mat(0xffe9a0,{emissive:0x886611}),x,1.15,1.45));
+    for(let i=0;i<9;i++){ parte(g,new THREE.BoxGeometry(1.1,.2,2),tronco,r*.9+i*1.1,1,0); if(i%2) [-.9,.9].forEach(z=>parte(g,new THREE.CylinderGeometry(.14,.14,3.4,8),tronco,r*.9+i*1.1,-.5,z)); }
+    const p=novo(0x2f9e8f, r*.9+8.6, 0, 'pesca'); p.position.y=.35; p.rotation.y=Math.PI/2;
+    const vara=parte(p,new THREE.CylinderGeometry(.03,.05,3.4,6),tronco,0,1.65,1.7); vara.rotation.x=1.15;
+    parte(p,new THREE.CylinderGeometry(.01,.01,2.6,4),mat(0xffffff),0,1,3.25);
+  }
+});
+// raio da ilha na altura y (para o submarino não atravessar)
+function raioIlha(il,y){
+  const c=il.perfil||contorno(il.r,-60);
+  for(let i=1;i<c.length;i++) if(y<=c[i][1]) return c[i-1][0]+(c[i][0]-c[i-1][0])*clamp((y-c[i-1][1])/(c[i][1]-c[i-1][1]),0,1);
+  return 0;
+}
+function desviarIlhas(v,folga){
+  ilhas.forEach(il => {
+    const dx=v.x-il.x, dz=v.z-il.z, d=Math.hypot(dx,dz), min=raioIlha(il,v.y)*1.08+folga;
+    if(d<min && v.y<3){ const k=min/(d||1); v.x=il.x+dx*k; v.z=il.z+dz*k; }
+  });
+}
+
+// barcos
+const barcos = [[0,0,34,.11],[45,40,28,-.13],[-45,-90,34,.09],[-110,40,30,-.1],[10,60,75,.045]].map(([cx0,cz0,raio,v],i) => {
+  const o=new THREE.Group(), cor=mat([0xd9413a,0x2a6fd6,0xf2b632,0x1f9c80,0xffffff][i]);
+  const casc=parte(o,new THREE.SphereGeometry(1,20,12,0,Math.PI*2,Math.PI/2,Math.PI/2),cor,0,.7,0); casc.scale.set(1.5,1.3,4);
+  parte(o,new THREE.CylinderGeometry(1,1,.12,24),tronco,0,.72,0).scale.set(1.45,1,3.9);
+  if(i%2===0){ // veleiro
+    parte(o,new THREE.CylinderGeometry(.1,.12,6,8),tronco,0,3.7,0);
+    const vela=parte(o,new THREE.ConeGeometry(2,5,3),mat(0xfaf6ea,{side:THREE.DoubleSide}),0,4,1); vela.scale.x=.08;
+    parte(o,new THREE.BoxGeometry(.9,.45,.08),cor,0,6.9,.45);
+  } else { // lancha
+    parte(o,new THREE.BoxGeometry(1.8,1.2,2.2),mat(0xf4f6f8),0,1.4,.5);
+    parte(o,new THREE.BoxGeometry(1.85,.45,1.4),mat(0x17344a,{metalness:.7,roughness:.15}),0,1.6,.1);
+  }
+  const marujo=pessoa(0xff8a1f); marujo.position.set(0,.75,-2); o.add(marujo); marujo.userData.bracos[1].rotation.z=2.4;
+  const espuma=[]; for(let k=0;k<8;k++){ const s=brilho(0xffffff,1.5+k*.35,.45*(1-k/9)); s.position.set(0,.35,4+k*1.3); o.add(s); espuma.push(s); }
+  scene.add(o); return {o,cx:cx0,cz:cz0,raio,v,a:i*1.7,marujo};
+});
+function animarSuperficie(){
+  barcos.forEach(b => {
+    const a=b.a+tempo*b.v, x=b.cx+Math.cos(a)*b.raio, z=b.cz+Math.sin(a)*b.raio;
+    b.o.position.set(x, ondaY(x,z)*.8, z);
+    b.o.rotation.set(Math.sin(tempo*1.3+b.a)*.04, (b.v>0?Math.PI:0)-a, Math.sin(tempo*1.7+b.a)*.06); // proa para onde vai
+    b.marujo.userData.bracos[1].rotation.z = 2.4+Math.sin(tempo*5)*.35;
+  });
+  fogos.forEach((f,i) => f.scale.setScalar(2+Math.sin(tempo*11+i)*.25+Math.sin(tempo*17)*.2));
+  pessoas.forEach(p => {
+    const u=p.o.userData, o=p.o, t=tempo+p.fase;
+    const dx=sub.position.x-(p.il.x+o.position.x), dz=sub.position.z-(p.il.z+o.position.z);
+    const viu = sub.position.y>-6 && Math.hypot(dx,dz)<28;
+    p.descanso-=.016; p.acenando-=.016;
+    if(viu && p.descanso<=0 && p.tipo!=='pesca'){ p.acenando=2.5; p.descanso=12; } // acena só quando vê o submarino
+    let andando=false, destino=p.ang, bx=0, bz=0, bex=0;
+    if(p.acenando>0){ destino=Math.atan2(dx,dz); bz=2.6+Math.sin(tempo*9)*.35; }
+    else if(p.tipo==='passeia'){
+      if(p.pausa>0){ p.pausa-=.016; u.cabeca.rotation.y=Math.sin(t*1.1)*.8; } // olha em volta
+      else {
+        if(!p.alvo){ const a=R(0,6.3), d=R(p.il.r*.56,p.il.r*.78); p.alvo={x:Math.cos(a)*d,z:Math.sin(a)*d}; }
+        const ax=p.alvo.x-p.x, az=p.alvo.z-p.z, d=Math.hypot(ax,az);
+        if(d<.5){ p.alvo=null; p.pausa=R(1.5,5); }
+        else { andando=true; destino=Math.atan2(ax,az); p.x+=ax/d*1.5*.016; p.z+=az/d*1.5*.016; u.cabeca.rotation.y=0; }
+      }
+    } else if(p.tipo==='conversa'){ // um fala gesticulando, o outro concorda
+      const falando = Math.sin(tempo*.7+(p.ang>0?0:Math.PI))>0;
+      if(falando){ bex=-.7+Math.sin(t*4)*.45; u.cabeca.rotation.x=Math.sin(t*3)*.08; u.cabeca.rotation.y=Math.sin(t*2)*.15; }
+      else { u.cabeca.rotation.x=Math.max(0,Math.sin(t*5))*.22; u.cabeca.rotation.y=0; }
+    } else { bex=-1.15+Math.sin(t*.8)*.12+(Math.sin(t*.35)>.93?-.7:0); bx=bex; u.cabeca.rotation.y=Math.sin(t*.4)*.3; }
+    // vira o corpo aos poucos
+    const dif=Math.atan2(Math.sin(destino-o.rotation.y),Math.cos(destino-o.rotation.y)); o.rotation.y+=dif*.1;
+    p.passo = andando ? p.passo+.13 : 0;
+    const s=Math.sin(p.passo)*.55;
+    u.pernas[0].rotation.x=s; u.pernas[1].rotation.x=-s;
+    u.bracos[0].rotation.x = andando?-s:bx; u.bracos[1].rotation.x = andando?s:bex;
+    u.bracos[1].rotation.z = bz; u.bracos[0].rotation.z = -.06;
+    u.corpo.position.y = andando ? Math.abs(Math.cos(p.passo))*.07 : Math.sin(t*2)*.015; // respira
+    o.position.x=p.x; o.position.z=p.z;
+    if(p.tipo!=='pesca') o.position.y=p.topo(Math.hypot(p.x,p.z));
+  });
+  if(camera.position.y>-30){
+    const sp=supGeo.attributes.position;
+    for(let i=0;i<sp.count;i++) sp.setY(i, ondaY(sp.getX(i), sp.getZ(i)));
+    sp.needsUpdate=true;
+  }
+}
+
+// partículas
+const N = 1500, npos = new Float32Array(N*3);
+for(let i=0;i<N*3;i++) npos[i] = R(-35,35);
+const ngeo = new THREE.BufferGeometry(); ngeo.setAttribute('position', new THREE.BufferAttribute(npos,3));
+const neve = new THREE.Points(ngeo, new THREE.PointsMaterial({map:texBrilho,size:.22,color:0xbdeeff,transparent:true,opacity:.65,depthWrite:false,blending:THREE.AdditiveBlending}));
+neve.frustumCulled = false; scene.add(neve);
+
+/* ---------- SOM, CONTROLES, TELAS ---------- */
+let audio;
+function bip(freq,dur,forma='sine',vol=.12){
+  if(!audio) return;
+  const o=audio.createOscillator(), v=audio.createGain(), t=audio.currentTime;
+  o.type=forma; o.frequency.setValueAtTime(freq,t); o.frequency.exponentialRampToValueAtTime(freq*.5,t+dur);
+  v.gain.setValueAtTime(vol,t); v.gain.exponentialRampToValueAtTime(.001,t+dur);
+  o.connect(v); v.connect(audio.destination); o.start(t); o.stop(t+dur);
+}
+let estado='menu', oxigenio=100, vida=100, vel=0, lado=0, yaw=0, invencivel=0, scanT=0, alvoScan=null, avisoT=0, abertura=0, tempo=0;
+const teclas = {};
+let noAbismo=false, zonaT=0, polvoT=0;
+const peixesAchados = () => [...achados].filter(id => catalogo[id].tipo==='Peixe').length;
+function salvar(){ try{ localStorage.setItem('abyss',JSON.stringify({a:[...achados],n:nivel})); }catch(e){} }
+try{
+  const d = JSON.parse(localStorage.getItem('abyss'));
+  d.a.forEach(id => catalogo[id] && achados.add(id)); aplicarNivel(clamp(d.n|0,0,4));
+}catch(e){ aplicarNivel(0); }
+function verLoja(){
+  if(estado==='loja'){ estado='jogo'; $('loja').style.display='none'; return; }
+  if(estado!=='jogo') return;
+  estado='loja'; soltar(); $('loja').style.display='flex'; montarLoja();
+}
+function montarLoja(){
+  const n = peixesAchados();
+  $('lojaTitulo').textContent = 'LOJA · peixes descobertos: '+n+'/8';
+  $('itens').innerHTML = niveis.map((v,i) => '<div><b>Nível '+(i+1)+': '+v.nome+'</b><br>'+v.texto+'<br><button data-n="'+i+'"'+(n<v.req||i===nivel?' disabled':'')+'>'
+    + (i===nivel?'EM USO':n<v.req?'Faltam '+(v.req-n)+' peixe(s)':'EQUIPAR')+'</button></div>').join('');
+  $('itens').querySelectorAll('button').forEach(b => b.onclick = () => { aplicarNivel(+b.dataset.n); salvar(); bip(1000,.6); montarLoja(); });
+}
+function soltar(){ for(const k in teclas) teclas[k]=false; }
+function aviso(t,s=4){ $('aviso').textContent=t; $('aviso').style.opacity=1; avisoT=s; }
+function verCatalogo(){
+  if(estado==='catalogo'){ estado='jogo'; $('catalogo').style.display='none'; return; }
+  if(estado!=='jogo') return;
+  estado='catalogo'; soltar(); $('catalogo').style.display='flex';
+  $('catTitulo').textContent = 'CATÁLOGO ' + achados.size + '/' + Object.keys(catalogo).length;
+  $('lista').innerHTML = Object.entries(catalogo).map(([id,c]) => achados.has(id)
+    ? '<div><b>'+c.nome+'</b><br><span class="rotulo">'+c.tipo+'</span><br>'+c.info+'</div>'
+    : '<div><b>???</b><br><span class="rotulo">'+c.tipo+'</span><br>Ainda não escaneado.</div>').join('');
+}
+addEventListener('keydown', e => {
+  if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
+  if(e.code==='KeyC' && !e.repeat) verCatalogo();
+  if(e.code==='KeyL' && !e.repeat) verLoja();
+  if(e.code==='KeyF' && !e.repeat) atirar();
+  if(e.code==='KeyG' && !e.repeat) soltarComida();
+  teclas[e.code]=true;
+});
+addEventListener('keyup', e => teclas[e.code]=false);
+addEventListener('blur', soltar);
+document.querySelectorAll('[data-k]').forEach(b => {
+  b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); teclas[b.dataset.k]=true; };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = () => teclas[b.dataset.k]=false;
+  b.onkeydown = e => e.preventDefault();
+});
+$('abrirCat').onclick = () => { $('abrirCat').blur(); verCatalogo(); };
+$('fecharCat').onclick = verCatalogo;
+$('abrirLoja').onclick = () => { $('abrirLoja').blur(); verLoja(); };
+$('fecharLoja').onclick = verLoja;
+$('btMissil').onpointerdown = e => { e.preventDefault(); atirar(); };
+$('btSoltar').onpointerdown = e => { e.preventDefault(); soltarComida(); };
+$('zerar').onclick = () => { achados.clear(); aplicarNivel(0); salvar(); $('zerar').textContent='PROGRESSO APAGADO'; };
+
+function comecar(){
+  try{ audio = audio || new (window.AudioContext||window.webkitAudioContext)(); audio.resume(); }catch(e){}
+  estado='jogo'; oxigenio=vida=100; vel=lado=yaw=invencivel=scanT=abertura=0; soltar();
+  limparMorte(); resetarSegredo(); noAbismo=false; zonaT=polvoT=0; polvo.visible=false; $('zona').style.opacity=0; $('alerta').style.display='none';
+  sub.position.set(0,-12,32); sub.rotation.set(0,0,0); sub.visible=true;
+  camera.position.set(0,-8,44);
+  farois.forEach(f => { f.pego=false; f.cristal.visible=f.halo.visible=f.coluna.visible=f.giro.visible=true; });
+  perigos.forEach(p => { p.ativo=true; p.o.visible=true; });
+  $('inicio').style.display=$('fim').style.display='none'; $('hud').style.display='block';
+  $('jogar').blur(); $('denovo').blur();
+  aviso('Siga os pontos amarelos do sonar para achar os 3 faróis', 6);
+}
+function terminar(titulo,texto,pronto){
+  const ar=titulo==='SEM OXIGÊNIO', casca=titulo==='CASCO DESTRUÍDO';
+  if((ar||casca) && !pronto){
+    estado='morrendo'; soltar(); $('alerta').style.display='none';
+    const y=sub.position.y;
+    morte={tipo:ar?'ar':'casco', t:0, v:0, bolha:0, titulo:ar?'VOCÊ FICOU SEM OXIGÊNIO':titulo, texto,
+           chao: naCaverna ? y-9 : Math.max(fundo(sub.position.x,sub.position.z)+.8, y-35)};
+    return;
+  }
+  estado='fim'; soltar();
+  $('titulo').textContent=titulo;
+  $('resumo').textContent=texto+' Você catalogou '+achados.size+' de '+Object.keys(catalogo).length+' descobertas.';
+  $('fim').style.display='flex'; $('hud').style.display='none';
+}
+$('jogar').onclick = $('denovo').onclick = comecar;
+
+const mapa = $('mapa').getContext('2d');
+function sonar(){
+  mapa.clearRect(0,0,280,280);
+  const P = (x,z) => [140+x/290*134, 140+z/290*134];
+  mapa.strokeStyle='#8a2be2'; mapa.lineWidth=6; mapa.beginPath();
+  for(let i=0;i<=72;i++){ const a=i/72*Math.PI*2, r=borda(Math.cos(a),Math.sin(a)); mapa.lineTo(...P(Math.cos(a)*r,Math.sin(a)*r)); }
+  mapa.stroke();
+  const bola = (x,z,r,c) => { mapa.fillStyle=c; mapa.beginPath(); mapa.arc(...P(x,z),r,0,7); mapa.fill(); };
+  ilhas.forEach(il => bola(il.x,il.z,il.r*134/290,'#c9ad6a'));
+  fontes.forEach(([x,z]) => bola(x,z,5,'#55dfff'));
+  farois.forEach(f => bola(f.x,f.z,10,f.pego?'#3c5560':'#ffd04a'));
+  bola(0,0,abertura>0?14:6,abertura>0?'#b060ff':'#4a3070');
+  const [x,y] = P(sub.position.x, sub.position.z);
+  mapa.save(); mapa.translate(x,y); mapa.rotate(-yaw); mapa.fillStyle='#fff';
+  mapa.beginPath(); mapa.moveTo(0,-14); mapa.lineTo(8,9); mapa.lineTo(-8,9); mapa.fill(); mapa.restore();
+}
+
+/* ---------- CAVERNA SECRETA, COMIDA E TUBARÃO ---------- */
+const cav = new THREE.Scene();
+cav.background = new THREE.Color(0x07030f); cav.fog = new THREE.FogExp2(0x07030f,.022);
+cav.add(new THREE.HemisphereLight(0x8a6dff,0x1a0a20,.75));
+const curva = new THREE.CatmullRomCurve3([V(0,0,20),V(0,-4,-50),V(38,-12,-108),V(30,-20,-178),V(-28,-26,-222),V(-52,-30,-292),V(-48,-32,-330)]);
+const NP = 320, trilha = [];
+for(let i=0;i<=NP;i++) trilha.push(curva.getPointAt(i/NP));
+const tubo = new THREE.TubeGeometry(curva,140,17,18,false), tp = tubo.attributes.position;
+for(let i=0;i<tp.count;i++){
+  const x=tp.getX(i), y=tp.getY(i), z=tp.getZ(i);
+  tp.setXYZ(i, x+Math.sin(y*.7+z*.4)*1.6, y+Math.sin(z*.6+x*.5)*1.6, z+Math.sin(x*.8+y*.3)*1.2);
+}
+tubo.computeVertexNormals();
+const mParede = mat(0x3b2a4d,{flatShading:true,roughness:.9,side:THREE.DoubleSide});
+cav.add(new THREE.Mesh(tubo,mParede));
+[0,NP].forEach(i => { const t=new THREE.Mesh(rochaGeo(17),mParede); t.position.copy(trilha[i]); t.position.z += i?-17:17; cav.add(t); });
+for(let i=8;i<NP;i+=5){ // cristais brilhantes nas paredes
+  const a=R(0,Math.PI*2), c=[0x8a4dff,0x22e6c4,0xff4f8b][i%3];
+  const k=new THREE.Mesh(new THREE.ConeGeometry(.5,R(2,4),6), mat(c,{emissive:c,emissiveIntensity:.9}));
+  k.position.copy(trilha[i]).add(V(Math.cos(a)*13.5, Math.sin(a)*13.5, 0));
+  k.lookAt(trilha[i]); k.rotateX(Math.PI/2); cav.add(k);
+  const l=brilho(c,4,.35); l.position.copy(k.position); cav.add(l);
+}
+const portal = new THREE.Group(); portal.position.copy(trilha[2]); cav.add(portal);
+portal.add(new THREE.Mesh(new THREE.TorusGeometry(5,.5,10,36), mat(0x9ff6ff,{emissive:0x55ddff,emissiveIntensity:1})), brilho(0x55ddff,14,.45));
+
+// ponto mais próximo do caminho e limite das paredes
+function perto(v){ let m=0, d=1e9; for(let i=0;i<=NP;i++){ const k=v.distanceTo(trilha[i]); if(k<d){ d=k; m=i; } } return {i:m,d}; }
+function prender(v,raio){ const n=perto(v); if(n.d>raio){ const c=trilha[n.i]; v.sub(c).multiplyScalar(raio/n.d).add(c); } return n.i; }
+const noChao = i => V().copy(trilha[Math.round(i)]).add(V(0,-10,0));
+
+function miniPolvo(cor){
+  const o=new THREE.Group(), m=mat(cor,{emissive:cor,emissiveIntensity:.25,roughness:.4});
+  const cab=new THREE.Mesh(new THREE.SphereGeometry(1.5,20,16),m); cab.scale.y=1.35; cab.position.y=1.2; o.add(cab);
+  [-1,1].forEach(l => {
+    const e=new THREE.Mesh(new THREE.SphereGeometry(.36,12,10),mat(0xffd21a,{emissive:0xffa000})); e.position.set(l*.65,.9,1.3); o.add(e);
+    const q=new THREE.Mesh(new THREE.SphereGeometry(.14,8,8),mat(0x000000)); q.scale.x=1.7; q.position.set(l*.65,.9,1.65); o.add(q);
+  });
+  const bracos=[];
+  for(let i=0;i<8;i++){ const b=[]; for(let j=0;j<9;j++){ const s=new THREE.Mesh(new THREE.SphereGeometry(.55-j*.052,8,6),m); o.add(s); b.push(s); } bracos.push(b); }
+  o.userData.bracos=bracos; return o;
+}
+function andar(o){
+  o.userData.bracos.forEach((b,i) => b.forEach((s,j) => {
+    const a=i*Math.PI/4, r=.8+j*.45, onda=Math.sin(tempo*6+i*1.7-j*.6);
+    s.position.set(Math.cos(a)*r, -.2-j*.12+Math.max(0,onda)*j*.14, Math.sin(a)*r);
+  }));
+}
+const guia = miniPolvo(0xff7a2f); cav.add(guia);
+
+const comida = new THREE.Group();
+comida.add(new THREE.Mesh(new THREE.SphereGeometry(.9,18,14), mat(0xff5a3c,{emissive:0xaa2200})), brilho(0xff9a3c,5,.7));
+[-1,1].forEach(l => [-.5,0,.5].forEach(z => { const p=new THREE.Mesh(new THREE.CylinderGeometry(.1,.04,1.3,6), mat(0xff8a5c)); p.position.set(l*1.1,-.2,z); p.rotation.z=l*1.1; comida.add(p); }));
+comida.scale.setScalar(1.2);
+
+const barreiras = [.34,.66].map(t => {
+  const i=Math.round(NP*t), o=new THREE.Group(); o.position.copy(trilha[i]);
+  const m=mat(0x8a6a55,{flatShading:true,emissive:0x1a0c06});
+  for(let k=0;k<38;k++){ const r=new THREE.Mesh(rochaGeo(R(3,5)),m); r.position.set(R(-13,13),R(-13,13),R(-2,2)); o.add(r); }
+  cav.add(o); return {i,o,viva:true};
+});
+const caixas = [.08,.27,.55,.83].map(t => {
+  const i=Math.round(NP*t), o=new THREE.Group(); o.position.copy(trilha[i]); o.position.y-=4;
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,2,12), mat(0xd9dde2,{metalness:.8,emissive:0x223344})); c.rotation.x=Math.PI/2;
+  const bico=new THREE.Mesh(new THREE.ConeGeometry(.35,.8,12), mat(0xff3344,{emissive:0x660011})); bico.rotation.x=-Math.PI/2; bico.position.z=-1.4;
+  o.add(c,bico,brilho(0x66ff99,4,.6)); cav.add(o); return {o,volta:0};
+});
+const tiros = [], clarao = brilho(0xffaa33,1,0); cav.add(clarao);
+let cacadores = [];
+let naCaverna=false, municao=0, temComida=false, alimentado=false, andou=1, guiaFora=0, apareceu=0, podeSair=false, explosao=0, oferta=null, tubarao=null;
+
+let duelo=null, polvoVencido=false, tirosMar=[];
+function resetarSegredo(){
+  if(chefe) soltarChefe(); duelo=null; polvoVencido=false; pele.emissive.setHex(corPolvo[0]); tirosMar.splice(0).forEach(t => scene.remove(t.o));
+  sub.scale.setScalar(1); polvo.rotation.x=0; if(tubarao) tubarao.agua.forEach(o=>scene.remove(o.b));
+  naCaverna=false; municao=0; temComida=alimentado=false; oferta=null; explosao=0; guiaFora=0; apareceu=0; andou=NP*.12;
+  scene.add(sub, comida); comida.visible=false;
+  if(tubarao){ scene.remove(tubarao.o); tubarao=null; }
+  barreiras.forEach(b => { b.viva=true; b.o.visible=true; });
+  caixas.forEach(c => { c.volta=0; c.o.visible=true; });
+  tiros.splice(0).forEach(t => cav.remove(t.o));
+  cacadores.forEach(c => cav.remove(c.o)); cacadores=[];
+  guia.visible=false;
+}
+function entrarCaverna(){
+  const veioAtras = duelo && duelo.acertos>=3 && !duelo.fuga;
+  if(duelo && duelo.fuga) polvoVencido=true;
+  if(duelo){ duelo=null; polvo.visible=false; }
+  naCaverna=true; podeSair=false; cav.add(sub); sub.position.copy(trilha[14]); yaw=0; vel=lado=0; oxigenio=100;
+  camera.position.copy(trilha[1]);
+  if(!temComida){ cav.add(comida); comida.position.copy(noChao(NP*.96)); comida.visible=true; }
+  $('alerta').style.display='none';
+  aviso(nivel>=3 ? 'Uma caverna secreta... O sinal sumiu. Algo vive aqui.' : 'Fundo demais! Volte pelo portal. Só o nível 4 (Caçador) aguenta.', 6);
+  bip(80,3,'sawtooth',.25);
+  if(veioAtras) entrarChefe();
+}
+function sairCaverna(){
+  naCaverna=false; scene.add(sub); sub.position.set(0,-44,20); yaw=Math.PI; vel=lado=0; camera.position.set(0,-40,4);
+  if(temComida) scene.add(comida);
+  aviso((temComida ? 'Leve a comida ao Abismo. Quando algo se mexer lá embaixo, solte com G.' : 'Você voltou para o oceano.') + (municao>0 ? ' Seus '+municao+' mísseis vieram junto: vá até o fim do mundo para enfrentar o polvo gigante!' : ''), 9);
+}
+function atirar(){
+  if(estado!=='jogo' || nivel<3 || municao<1) return;
+  municao--; const o=new THREE.Group();
+  const c=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,1.4,8), mat(0xffffff,{emissive:0x667788})); c.rotation.x=Math.PI/2; o.add(c,brilho(0xff8833,2.5));
+  o.position.copy(sub.position); (naCaverna?cav:scene).add(o);
+  (naCaverna?tiros:tirosMar).push({o,v:V(-Math.sin(yaw),0,-Math.cos(yaw)),t:naCaverna?1.6:2.4}); bip(300,.5,'square',.15);
+}
+
+/* duelo contra o polvo gigante */
+let chefe=null; // o polvo dentro da caverna
+const corPolvo=[0x2a0612,0x3a0814,0x6a0a10,0xa00808];
+function comecarDuelo(){
+  const p=sub.position, a=Math.atan2(p.z,p.x), r=Math.hypot(p.x,p.z)+34;
+  duelo={t:0,acertos:0,dor:0,preso:0,folga:0,dose:0,fuga:0,rosto:false,ponto:V(),x:Math.cos(a)*r,z:Math.sin(a)*r,y:Math.min(p.y,1)};
+  polvo.visible=true; polvo.rotation.x=0; bip(45,4,'sawtooth',.45);
+  aviso('O POLVO GIGANTE SUBIU! Atire um míssil nele (F).',6);
+}
+function acertarPolvo(onde){
+  const d=duelo; d.acertos++; estourar(onde);
+  pele.emissive.setHex(corPolvo[Math.min(3,d.acertos)]);
+  polvo.updateMatrixWorld(); d.ponto.copy(polvo.worldToLocal(onde.clone()));
+  d.dor = d.acertos===3 ? 3 : 1.2;
+  if(d.preso>0){ // solta o submarino
+    d.preso=0; d.folga=4;
+    const p=sub.position; p.x+=Math.sin(yaw)*16; p.z+=Math.cos(yaw)*16; vel=-12;
+  }
+  if(d.acertos===1){ d.dose=2.2; aviso('Ele soltou! Está passando o tentáculo onde doeu.',3); }
+  else if(d.acertos===2){ d.dose=0; aviso('O polvo está BRAVO!',3); bip(60,2,'sawtooth',.4); }
+  else if(d.acertos===3){ d.rosto=true; bip(40,3,'sawtooth',.5); aviso('MUITO BRAVO! Ele vai te perseguir. Fuja para o buraco abissal (precisa dos 3 faróis)!',8); }
+  else if(d.acertos<8){ aviso('Acertou! Ele recuou por um instante.',2); }
+  else { d.fuga=.01; d.dor=0; aviso('Ele não aguentou! Está fugindo para o buraco!',5); bip(1300,1.5); }
+}
+function animarDuelo(dt){
+  // mísseis no mar: perseguem o polvo
+  for(let k=tirosMar.length-1;k>=0;k--){
+    const t=tirosMar[k]; t.t-=dt;
+    const vivo = duelo && !duelo.fuga;
+    if(vivo){ const alvo=V().subVectors(polvo.position,t.o.position).normalize(); if(alvo.dot(t.v)>.5) t.v.lerp(alvo,Math.min(1,dt*5)).normalize(); }
+    t.o.position.addScaledVector(t.v,50*dt); t.o.lookAt(tmpC.copy(t.o.position).add(t.v));
+    let fim=t.t<=0;
+    if(!fim && vivo && t.o.position.distanceTo(polvo.position)<8){ fim=true; acertarPolvo(t.o.position); }
+    if(fim){ scene.remove(t.o); tirosMar.splice(k,1); }
+  }
+  explosao=Math.max(0,explosao-dt*1.5); clarao.material.opacity=explosao; clarao.scale.setScalar(4+(1-explosao)*25);
+
+  if(!duelo || estado!=='jogo') return;
+  const d=duelo, p=sub.position, sobe=Math.min(1,(d.t+=dt)/1.5);
+  d.dor=Math.max(0,d.dor-dt); d.folga-=dt; d.dose-=dt;
+  if(d.fuga){ // corre até o centro, entra no buraco e desaparece
+    const dist=Math.hypot(d.x,d.z);
+    if(dist>2){ const k=Math.max(0,dist-40*dt)/dist; d.x*=k; d.z*=k; d.y+=(-45-d.y)*Math.min(1,dt); }
+    else { d.y-=22*dt; if((d.fuga+=dt)>3){ duelo=null; polvoVencido=true; polvo.visible=false; pele.emissive.setHex(corPolvo[0]); aviso('O polvo gigante desapareceu dentro do buraco. Você venceu!',8); return; } }
+  } else if(!d.preso){
+    d.y+=(Math.min(p.y,1)-d.y)*Math.min(1,dt*1.5);
+    const dx=p.x-d.x, dz=p.z-d.z, dist=Math.hypot(dx,dz);
+    if(d.t>2 && d.dor===0){ const v=d.acertos>=3?16:2.6+d.acertos; d.x+=dx/dist*v*dt; d.z+=dz/dist*v*dt; }
+    if(d.acertos<3 && Math.hypot(p.x,p.z)-borda(p.x,p.z) < FIM-30){ duelo=null; polvo.visible=false; pele.emissive.setHex(corPolvo[0]); aviso('Você escapou. O polvo voltou para o fundo.',4); return; }
+    if(dist<10 && d.folga<=0 && d.dor===0){
+      if(d.acertos>=3){ duelo=null; atacarPolvo(); return; }
+      d.preso=6; yaw=Math.atan2(p.x-d.x,p.z-d.z); vel=lado=0; aviso('ELE TE AGARROU! Atire (F) para ele soltar!',5); bip(80,1.5,'sawtooth',.4);
+    }
+  }
+  polvo.position.set(d.x+Math.sin(d.t*60)*Math.min(d.dor,1)*1.5, d.y-(1-sobe)*45, d.z);
+  polvo.rotation.y = d.fuga ? Math.atan2(-d.x,-d.z) : Math.atan2(p.x-d.x,p.z-d.z); polvo.updateMatrixWorld();
+  if(d.preso>0){
+    d.preso-=dt; vel=lado=0;
+    p.copy(polvo.localToWorld(V(0,-2,15))); sub.rotation.z=Math.sin(tempo*20)*.2;
+    if(d.preso<=0 || municao<1&&tirosMar.length===0&&d.preso<3){ duelo=null; atacarPolvo(); return; }
+  }
+  esfrega.length=0;
+  if(d.dose>0) esfrega.push({i:d.ponto.x>0?1:2, x:d.ponto.x+Math.sin(tempo*9), y:d.ponto.y+Math.cos(tempo*9), z:d.ponto.z});
+  if(d.rosto && d.dor>0) [[1,3],[2,-3]].forEach(([i,x]) => esfrega.push({i, x:x+Math.sin(tempo*11+i)*1.5, y:.4+Math.cos(tempo*13+i)*1.8, z:7.5}));
+  mexerPolvo(d.preso>0?1:0, d.preso>0 ? alvoPolvo.set(0,-2,15) : alvoPolvo.set(0,0,17));
+  esfrega.length=0;
+}
+
+/* o polvo entra atrás de você na caverna */
+function entrarChefe(){
+  duelo=null; chefe={t:0,i:0,acertos:0,dor:0,some:0};
+  cav.add(polvo); polvo.visible=true; polvo.scale.setScalar(.5); polvo.rotation.set(0,0,0);
+  polvo.position.copy(trilha[0]).add(V(0,30,0));
+  aviso('O polvo entrou no buraco atrás de você! Pegue munição e acerte 3 mísseis.',8); bip(40,4,'sawtooth',.5);
+}
+function animarChefe(dt){
+  if(!chefe) return;
+  const c=chefe, p=sub.position; c.t+=dt; c.dor=Math.max(0,c.dor-dt);
+  if(c.some){
+    polvo.position.y-=9*dt; polvo.rotation.y+=dt*3;
+    if((c.some+=dt)>3.5){ soltarChefe(); polvoVencido=true; aviso('O polvo entrou para dentro da terra! Pode sair pelo portal.',7); return; }
+  } else if(c.t<3.5){ // descendo pelo buraco
+    const u=c.t/3.5; polvo.position.copy(trilha[0]).add(V(0,30*(1-u)*(1-u),0));
+  } else {
+    let perto_i=0, m=1e9; trilha.forEach((q,i) => { const k=q.distanceTo(p); if(k<m){ m=k; perto_i=i; } });
+    const alvo = Math.abs(perto_i-c.i)<6 ? p : trilha[Math.round(c.i)+(perto_i>c.i?3:-3)]||p;
+    const dir=V().subVectors(alvo,polvo.position), dist=dir.length();
+    if(c.dor===0 && dist>.1) polvo.position.addScaledVector(dir,Math.min(1,9*dt/dist));
+    let m2=1e9; trilha.forEach((q,i) => { const k=q.distanceTo(polvo.position); if(k<m2){ m2=k; c.i=i; } });
+    if(polvo.position.distanceTo(p)<7 && c.dor===0){ terminar('ENGOLIDO PELO POLVO','O polvo gigante te alcançou dentro da caverna.'); }
+  }
+  if(!c.some) polvo.rotation.y=Math.atan2(p.x-polvo.position.x,p.z-polvo.position.z);
+  polvo.updateMatrixWorld(); mexerPolvo(0,alvoPolvo.set(0,0,17));
+}
+function soltarChefe(){
+  chefe=null; scene.add(polvo); polvo.visible=false; polvo.scale.setScalar(1); pele.emissive.setHex(corPolvo[0]);
+}
+function estourar(p){ (naCaverna?cav:scene).add(clarao); clarao.position.copy(p); explosao=1; bip(70,1,'sawtooth',.35); }
+
+/* ---------- DANO E MORTE DO SUBMARINO ---------- */
+let morte=null; const destrocos=[], bolhasMorte=[];
+const mundo = () => naCaverna ? cav : scene;
+function lancar(peca,forca){
+  sub.updateMatrixWorld(true);
+  const o=peca.clone(); o.visible=true;
+  peca.matrixWorld.decompose(o.position,o.quaternion,o.scale);
+  mundo().add(o);
+  destrocos.push({o, v:V(R(-1,1),R(-.3,1),R(-1,1)).multiplyScalar(forca), giro:V(R(-4,4),R(-4,4),R(-4,4)), t:6});
+}
+function borbulhar(n,espalha){
+  for(let i=0;i<n;i++){
+    const b=brilho(0xbfefff,R(.25,.9),.8);
+    b.position.copy(sub.position).add(V(R(-1,1),R(-.5,.8),R(-1,1)).multiplyScalar(espalha));
+    mundo().add(b); bolhasMorte.push({b,v:R(3,7),t:R(1.2,2.6)});
+  }
+}
+function limparMorte(){
+  morte=null;
+  destrocos.splice(0).forEach(d=>d.o.parent&&d.o.parent.remove(d.o));
+  bolhasMorte.splice(0).forEach(d=>d.b.parent&&d.b.parent.remove(d.b));
+  partes.forEach(g=>g.pecas.forEach(x=>x.visible=true));
+}
+function animarMorte(dt){
+  // o casco vai perdendo pedaços (e é consertado perto da superfície)
+  if(estado==='jogo') partes.forEach(g => {
+    const caiu=vida<=g.limite;
+    g.pecas.forEach(x => {
+      if(caiu && x.visible){ lancar(x,4); x.visible=false; borbulhar(8,1); bip(90,.5,'sawtooth',.3); }
+      else if(!caiu) x.visible=true;
+    });
+  });
+  for(let k=destrocos.length-1;k>=0;k--){
+    const d=destrocos[k]; d.t-=dt; d.v.multiplyScalar(1-dt*.8); d.v.y-=3*dt;
+    d.o.position.addScaledVector(d.v,dt);
+    d.o.rotation.x+=d.giro.x*dt; d.o.rotation.y+=d.giro.y*dt; d.o.rotation.z+=d.giro.z*dt;
+    if(d.t<=0){ d.o.parent.remove(d.o); destrocos.splice(k,1); }
+  }
+  for(let k=bolhasMorte.length-1;k>=0;k--){
+    const d=bolhasMorte[k]; d.t-=dt; d.b.position.y+=d.v*dt; d.b.position.x+=Math.sin(d.t*9)*dt;
+    if(d.t<=0){ d.b.parent.remove(d.b); bolhasMorte.splice(k,1); }
+  }
+  if(!morte || estado!=='morrendo') return;
+  const m=morte, p=sub.position; m.t+=dt;
+  if(m.tipo==='ar'){ // afunda, inclina e solta bolhas até bater no fundo
+    if(!m.bateu){
+      m.v=Math.min(9,m.v+3*dt); p.y-=m.v*dt;
+      sub.rotation.x+=(-.55-sub.rotation.x)*dt; sub.rotation.z+=(.45-sub.rotation.z)*dt*.7;
+      if((m.bolha-=dt)<0){ m.bolha=.12; borbulhar(3,1.2); if(Math.random()<.3) bip(R(250,500),.1,'sine',.08); }
+      if(p.y<=m.chao || m.t>7){ p.y=Math.max(p.y,m.chao); m.bateu=m.t; borbulhar(30,2.5); bip(45,1.2,'sawtooth',.4); }
+    } else {
+      sub.rotation.x+=(0-sub.rotation.x)*Math.min(1,dt*5);
+      if(m.t-m.bateu>1.5) acabar();
+    }
+  } else {
+    if(m.t<1){ // treme antes de explodir
+      sub.rotation.z=Math.sin(m.t*55)*.25*m.t;
+      $('dano').style.opacity=.4*m.t;
+      if((m.bolha-=dt)<0){ m.bolha=.1; borbulhar(3,1); }
+    } else {
+      if(!m.bateu){
+        m.bateu=1; sub.updateMatrixWorld(true);
+        const pecas=[]; sub.traverseVisible(x => { if(x.isMesh && x!==feixe) pecas.push(x); });
+        pecas.forEach(x => lancar(x,14)); sub.visible=false;
+        borbulhar(60,2); estourar(p); $('dano').style.opacity=.8; bip(40,2,'sawtooth',.6);
+      }
+      if(m.t>3.8) acabar();
+    }
+  }
+}
+function acabar(){ const m=morte; morte=null; estado='jogo'; terminar(m.titulo,m.texto,true); }
+
+function quadroCaverna(dt){
+  const p=sub.position, jogando=estado==='jogo';
+  if(jogando){
+    const eixo=(a,b)=>(teclas[a]?1:0)-(teclas[b]?1:0);
+    const ir=eixo('KeyW','KeyS'), ld=eixo('KeyD','KeyA'), virar=eixo('ArrowLeft','ArrowRight'), subir=eixo('ArrowUp','ArrowDown');
+    const rapido=[1,1.2,1.2,1.25,1.45][nivel];
+    vel+=(ir*(ir>0?19:8)*rapido-vel)*Math.min(1,dt*1.8); lado+=(ld*10-lado)*Math.min(1,dt*2.5); yaw+=virar*1.7*dt;
+    p.x+=(-Math.sin(yaw)*vel+Math.cos(yaw)*lado)*dt; p.z+=(-Math.cos(yaw)*vel-Math.sin(yaw)*lado)*dt; p.y+=subir*10*dt;
+    let i=prender(p,13);
+    barreiras.forEach(b => { if(b.viva && i>b.i-6 && i<b.i+20){ p.copy(trilha[b.i-7]); vel=lado=0; i=b.i-7; aviso('Pedras no caminho. Use um míssil (F).',2); } });
+    sub.rotation.set(subir*.2, yaw, virar*.18-ld*.12);
+    helice.rotation.z+=dt*(3+Math.abs(vel)*1.5);
+    invencivel-=dt;
+    oxigenio-=dt*[1,.8,.8,.8,.45][nivel];
+    if(nivel<3) vida-=6*dt;
+
+    // portal de saída
+    const dp=p.distanceTo(portal.position);
+    if(dp>18) podeSair=true;
+    if(podeSair && dp<5){ if(chefe) aviso('O polvo está bloqueando a saída! Acerte 3 mísseis nele.',2); else { sairCaverna(); return; } }
+
+    // mísseis
+    caixas.forEach(c => {
+      if((c.volta-=dt)<=0) c.o.visible=true;
+      if(c.o.visible && nivel>=3 && p.distanceTo(c.o.position)<5){ municao+=3; c.o.visible=false; c.volta=12; bip(900,.4); aviso('+3 mísseis. Atire com F.',2); }
+    });
+
+    // polvo guia: sai da parede e anda até a comida
+    const chegada=NP*.93;
+    if(i>NP*.1 && apareceu===0){ apareceu=.01; aviso('Um polvo saiu da parede. Siga-o!',4); }
+    if(apareceu>0){
+      apareceu=Math.min(1,apareceu+dt*.6);
+      if((guiaFora-=dt)>0){ guia.visible=false; }
+      else {
+        guia.visible=true;
+        if(apareceu>=1 && andou<chegada && andou-i<30) andou=Math.min(chegada,andou+dt*14);
+        const destino=noChao(andou); destino.x+=(1-apareceu)*15;
+        guia.position.copy(destino); andar(guia);
+        guia.lookAt(p.x,guia.position.y,p.z);
+        if(p.distanceTo(guia.position)<4.5 && invencivel<=0){ vida-=15; invencivel=1.5; $('dano').style.opacity=.5; vel=-8; }
+      }
+    }
+
+    // pegar a comida só com o polvo disperso
+    if(!temComida && p.distanceTo(comida.position)<6){
+      if(guiaFora>0){
+        temComida=true; bip(1400,1); aviso('PEGOU A COMIDA! Os polvos acordaram. FUJA pelo portal!',6);
+        [.82,.62,.45,.3,.18].forEach((t,n) => { const o=miniPolvo([0xb01e4a,0x7a2aa8,0xc23b22][n%3]); o.visible=false; cav.add(o); cacadores.push({o,i:Math.round(NP*t),a:n*2,surge:0}); });
+      } else aviso('O polvo está protegendo a comida. Dispare um míssil nele!',2);
+    }
+
+    // polvos caçadores: saem das paredes e só pegam se encostarem
+    for(const c of cacadores){
+      if(c.surge===0 && Math.abs(i-c.i)<40){ c.surge=.01; c.o.visible=true; c.o.position.copy(trilha[c.i]).add(V(Math.cos(c.a)*15,Math.sin(c.a)*15,0)); }
+      if(c.surge>0){
+        c.surge+=dt; const alvo = c.surge<1.2 ? trilha[c.i] : p;
+        const dir=V().subVectors(alvo,c.o.position), d=dir.length();
+        if(d>.1) c.o.position.addScaledVector(dir, Math.min(1,(c.surge<1.2?14:10)*dt/d));
+        andar(c.o); c.o.lookAt(p.x,c.o.position.y,p.z);
+        if(c.o.position.distanceTo(p)<3.2){ terminar('PEGO PELOS POLVOS','Um polvo da caverna encostou no submarino.'); return; }
+      }
+    }
+    if(vida<=0) terminar('CASCO DESTRUÍDO','A pressão da caverna foi forte demais.');
+    else if(oxigenio<=0) terminar('SEM OXIGÊNIO','O ar acabou dentro da caverna.');
+  }
+
+  // tiros
+  for(let k=tiros.length-1;k>=0;k--){
+    const t=tiros[k]; t.t-=dt; t.o.position.addScaledVector(t.v,50*dt); t.o.rotation.y=Math.atan2(-t.v.x,-t.v.z);
+    let fim=t.t<=0;
+    if(!fim && chefe && !chefe.some && chefe.t>3){
+      const alvo=V().subVectors(polvo.position,t.o.position), dist=alvo.length(); alvo.normalize();
+      if(alvo.dot(t.v)>.5) t.v.lerp(alvo,Math.min(1,dt*5)).normalize();
+      if(dist<6){
+        fim=true; estourar(t.o.position); chefe.acertos++; chefe.dor=1.8; pele.emissive.setHex(corPolvo[chefe.acertos]||corPolvo[3]);
+        if(chefe.acertos>=3){ chefe.some=.01; bip(1300,1.5); aviso('Ele está entrando na terra!',3); } else aviso('Acertou! Faltam '+(3-chefe.acertos)+'.',2);
+      }
+    }
+    barreiras.forEach(b => { if(!fim && b.viva && t.o.position.distanceTo(b.o.position)<16){ b.viva=false; b.o.visible=false; fim=true; estourar(t.o.position); aviso('Pedras destruídas!',2); } });
+    if(!fim && guia.visible && t.o.position.distanceTo(guia.position)<11){ guiaFora=10; guia.visible=false; fim=true; estourar(t.o.position); aviso('O polvo se dispersou por 10 segundos!',3); }
+    if(fim){ cav.remove(t.o); tiros.splice(k,1); }
+  }
+  explosao=Math.max(0,explosao-dt*1.5); clarao.material.opacity=explosao; clarao.scale.setScalar(4+(1-explosao)*25);
+  if(temComida) comida.position.copy(p).add(V(0,-1.3,0)); else comida.rotation.y+=dt;
+  portal.rotation.z+=dt*.6;
+  if(jogando) animarChefe(dt);
+
+  $('prof').textContent = Math.floor(tempo*3)%4 ? 'SINAL PERDIDO' : '--- m';
+  $('o2').style.width=Math.max(0,oxigenio)+'%'; $('casco').style.width=Math.max(0,vida)+'%';
+  $('missao').innerHTML=(temComida?'<b>Fuja pelo portal com a comida!</b>':'<b>Siga o polvo</b>')+'<br>Mísseis: '+(nivel>=3?municao:'só no Caçador');
+  $('scan').style.display='none';
+  mapa.fillStyle='#05030a'; mapa.fillRect(0,0,280,280); mapa.fillStyle='#8a7aa8';
+  for(let k=0;k<260;k++) mapa.fillRect(Math.random()*280,Math.random()*280,3,3);
+  mapa.fillStyle='#ff6a7a'; mapa.font='bold 30px sans-serif'; mapa.textAlign='center'; mapa.fillText('SEM SINAL',140,150);
+
+  tmpC.set(p.x+Math.sin(yaw)*11, p.y+3.5, p.z+Math.cos(yaw)*11); prender(tmpC,14);
+  camera.position.lerp(tmpC,1-Math.exp(-5*dt)); camera.lookAt(p.x-Math.sin(yaw)*5,p.y,p.z-Math.cos(yaw)*5);
+  if(jogando) sub.visible = invencivel<=0 || Math.floor(tempo*12)%2===0;
+  if(chefe && chefe.t<3.5){ vel=lado=0; camera.position.copy(p).add(V(0,4,0)); camera.lookAt(polvo.position); }
+  animarMorte(dt); clarao.material.opacity=explosao;
+  renderer.render(cav,camera);
+}
+const tmpC = V();
+
+/* oferenda ao guardião */
+function soltarComida(){
+  if(estado!=='jogo' || naCaverna || !temComida || duelo) return;
+  const d=Math.hypot(sub.position.x,sub.position.z)-borda(sub.position.x,sub.position.z);
+  if(d<FIM-22){ aviso('Ainda não. Espere o aviso de que algo se mexe lá embaixo.',3); return; }
+  if(sub.position.y>=CHAO+10){ aviso('Desça mais, até perto do Abismo, para entregar a comida.',3); return; }
+  temComida=false; alimentado=true; oferta={t:0,pos:V().copy(sub.position),ang:yaw};
+  comida.position.copy(sub.position); polvo.visible=true; bip(45,4,'sawtooth',.4);
+  $('alerta').style.display='none';
+}
+function animarOferta(dt){
+  if(!oferta) return;
+  oferta.t+=dt; const t=oferta.t, o=oferta.pos;
+  const chao=fundo(o.x,o.z), sobe=Math.min(1,t/2), desce=clamp((t-4)/2.5,0,1);
+  comida.position.set(o.x, Math.max(chao+1, o.y-t*3) - desce*45, o.z);
+  polvo.position.set(o.x-Math.sin(oferta.ang)*17, comida.position.y-48+sobe*48-desce*20, o.z-Math.cos(oferta.ang)*17);
+  polvo.rotation.y=oferta.ang; polvo.updateMatrixWorld();
+  mexerPolvo(clamp((t-1.8)/1.4,0,1), alvoPolvo.set(0, comida.position.y-polvo.position.y, 17));
+  if(t>6.5){ oferta=null; polvo.visible=false; comida.visible=false; aviso('O guardião aceitou a oferenda e sumiu debaixo da terra. Segredo completo!',8); bip(1300,1.5); }
+}
+
+/* o tubarão do fim do mundo */
+function criarTubarao(){
+  const o=new THREE.Group();
+  const pele=mat(0xffffff,{vertexColors:true,roughness:.38,metalness:.18,emissive:0x07121a,side:THREE.DoubleSide});
+  const barbatana=mat(0x45657c,{roughness:.4,metalness:.2,emissive:0x07121a});
+  const carne=mat(0x8e1626,{emissive:0x33040a,roughness:.55,side:THREE.DoubleSide});
+  const dente=mat(0xfffbea,{emissive:0x333028,roughness:.2});
+  const preto=mat(0x020203,{roughness:.05,metalness:.3});
+  const fenda2=mat(0x14222e);
+
+  // superfície feita de anéis: forma(z) devolve largura, topo, base e altura do centro
+  function casca(z0,z1,forma,a0,a1,m,pintar=true){
+    const NZ=48, NA=40, pos=[], cor=[], idx=[];
+    for(let j=0;j<=NZ;j++){
+      const z=z0+(z1-z0)*j/NZ, f=forma(z);
+      for(let l=0;l<=NA;l++){
+        const a=a0+(a1-a0)*l/NA, s=Math.sin(a), x=Math.cos(a)*f.w, y=f.y+s*(s>0?f.t:f.b);
+        pos.push(x,y,z);
+        // dorso escuro, barriga clara, com borda irregular e manchas
+        const claro=clamp((-s - .02 + .09*Math.sin(z*2.1)+.05*Math.sin(z*5.3+a*3))*7,0,1);
+        const mancha=.05*Math.sin(z*3.7+a*9)*Math.sin(z*1.3-a*5);
+        if(pintar) cor.push(.2+.68*claro+mancha, .32+.6*claro+mancha, .43+.5*claro+mancha);
+        else cor.push(1,1,1);
+        if(j<NZ && l<NA){ const n=j*(NA+1)+l; idx.push(n,n+1,n+NA+1, n+1,n+NA+2,n+NA+1); }
+      }
+    }
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));
+    g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(cor),3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return new THREE.Mesh(g,m);
+  }
+  const corpoF = z => { const t=clamp((z+13)/15,0,1), k=Math.pow(Math.sin(t*Math.PI/2),1.4); return {w:.45+3.05*k,t:.6+2.7*k,b:.55+2.35*k,y:0}; };
+  const cimaF = z => { const u=clamp((z-2)/8.5,0,1); return {w:3.5*Math.sqrt(1-Math.pow(u,2.2))+.02,t:3.3*Math.sqrt(1-u*u)+.05,b:0,y:u*u*1.1}; };
+  const baixoF = z => { const u=clamp(z/6.6,0,1); return {w:3.15*Math.sqrt(1-Math.pow(u,2.4))+.02,t:0,b:2.6*Math.sqrt(1-u*u)+.1,y:0}; };
+  o.add(casca(-13,2,corpoF,0,Math.PI*2,pele));
+
+  // fileiras de dentes em volta da boca
+  function dentes(grupo,forma,z0,z1,deslocar,sentido){
+    [[1,1.25,26],[.82,.8,22]].forEach(([dentro2,tam,n]) => {
+      for(let k=0;k<=n;k++){
+        const a=k/n*Math.PI, lado=Math.cos(a), z=z0+Math.sin(a)*(z1-z0)*(dentro2*.97), f=forma(z+deslocar);
+        const h=tam*(.8+.35*Math.abs(Math.sin(k*2.7)));
+        const d=new THREE.Mesh(new THREE.ConeGeometry(h*.27,h,4),dente);
+        d.scale.z=.45; d.position.set(Math.sign(lado||1)*f.w*dentro2*Math.min(1,Math.abs(lado)*2.2), f.y+sentido*h*.45, z);
+        d.rotation.x=sentido<0?Math.PI:0; d.rotation.z=lado*.25*sentido; grupo.add(d);
+      }
+    });
+  }
+  // cabeça de cima
+  const cima2=new THREE.Group(); cima2.position.z=2; o.add(cima2);
+  const topo=casca(2,10.5,cimaF,0,Math.PI,pele); topo.position.z=-2; cima2.add(topo);
+  const ceuBoca=casca(2,10.4,z=>{const f=cimaF(z); return {w:f.w*.99,t:f.t*.22,b:0,y:f.y};},0,Math.PI,carne,false); ceuBoca.position.z=-2; cima2.add(ceuBoca);
+  dentes(cima2,cimaF,1,8.4,2,-1);
+  [-1,1].forEach(l => {
+    const olho=new THREE.Mesh(new THREE.SphereGeometry(.52,20,16),preto); olho.position.set(l*3.08,1.45,3.2); cima2.add(olho);
+    const reflexo=brilho(0xffffff,.45); reflexo.position.set(l*3.62,1.68,3.45); cima2.add(reflexo);
+    const sobr=new THREE.Mesh(new THREE.TorusGeometry(.68,.2,8,20,Math.PI),barbatana); sobr.position.set(l*3.14,1.62,3.2); sobr.rotation.y=Math.PI/2; cima2.add(sobr);
+    const nariz=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),preto); nariz.scale.set(1,.4,1.4); nariz.position.set(l*1.25,2.05,6.7); cima2.add(nariz);
+  });
+  // mandíbula
+  const mand=new THREE.Group(); mand.position.z=2; o.add(mand);
+  mand.add(casca(0,6.6,baixoF,Math.PI,Math.PI*2,pele));
+  mand.add(casca(0,6.5,z=>{const f=baixoF(z); return {w:f.w*.99,t:0,b:f.b*.3,y:0};},Math.PI,Math.PI*2,carne,false));
+  dentes(mand,baixoF,.8,6.3,0,1);
+  const lingua=new THREE.Mesh(new THREE.SphereGeometry(1.4,20,14),mat(0xc4475a,{emissive:0x3a0a12})); lingua.scale.set(.9,.3,1.8); lingua.position.set(0,-.5,2.4); mand.add(lingua);
+  // garganta
+  const garganta=new THREE.Mesh(new THREE.CircleGeometry(3.3,32),mat(0x1c0207,{side:THREE.DoubleSide})); garganta.scale.y=.85; garganta.position.z=2.05; o.add(garganta);
+  // guelras e cicatrizes
+  [-1,1].forEach(l => {
+    for(let g=0;g<5;g++) for(let k=0;k<=12;k++){
+      const a=-.5+k/12, z=-2.6+g*.75+Math.cos(a*3)*.3, f=corpoF(z);
+      const p=new THREE.Mesh(new THREE.SphereGeometry(.11,6,5),fenda2); p.scale.set(.6,1.6,.8);
+      p.position.set(l*Math.cos(a)*f.w*1.005, Math.sin(a)*(a>0?f.t:f.b)*1.005, z); o.add(p);
+    }
+  });
+  for(let c=0;c<3;c++) for(let k=0;k<10;k++){
+    const z=-6+k*.28+c*.2, a=.75-c*.16+k*.025, f=corpoF(z);
+    const p=new THREE.Mesh(new THREE.SphereGeometry(.08,6,5),mat(0xc9d3da)); p.position.set(Math.cos(a)*f.w*1.01, Math.sin(a)*f.t*1.01, z); o.add(p);
+  }
+  // nadadeiras curvas
+  function nadadeira(pontos){
+    const f=new THREE.Shape(); f.moveTo(pontos[0],pontos[1]);
+    for(let i=2;i<pontos.length;i+=4) f.quadraticCurveTo(pontos[i],pontos[i+1],pontos[i+2],pontos[i+3]);
+    const g=new THREE.ExtrudeGeometry(f,{depth:.16,bevelEnabled:true,bevelThickness:.14,bevelSize:.12,bevelSegments:3,curveSegments:20});
+    const m=new THREE.Mesh(g,barbatana); m.rotation.y=-Math.PI/2; return m; // x do desenho = frente
+  }
+  const dorsal=nadadeira([1.8,0, -.6,2, -2.6,5.2, -1.7,2, -3,0]); dorsal.position.set(0,2.8,-2); o.add(dorsal);
+  const dorsal2=nadadeira([.6,0, -.2,.6, -1,1.5, -.8,.5, -1.2,0]); dorsal2.position.set(0,1.3,-9.5); o.add(dorsal2);
+  [-1,1].forEach(l => {
+    const g=new THREE.Group(); g.position.set(l*2.7,-1.4,-1); g.rotation.z=-l*2.05; o.add(g);
+    g.add(nadadeira([1.6,0, -.5,2.6, -3.6,6, -2,2.2, -1.8,0]));
+  });
+  const cauda=new THREE.Group(); cauda.position.z=-12.6; o.add(cauda);
+  cauda.add(nadadeira([.8,.3, -1.5,2.5, -4.6,7, -2.6,2.5, -2.2,0]));
+  cauda.add(nadadeira([.8,-.3, -1,-1.6, -3.2,-4, -2.1,-1.5, -2.2,0]));
+
+  const luz=new THREE.PointLight(0xbfe8ff,1.5,60); luz.position.set(8,7,14); o.add(luz);
+  const luzBoca=new THREE.PointLight(0xff3040,.8,14); luzBoca.position.set(0,-.3,6); o.add(luzBoca);
+  o.userData={cima2,mand,cauda};
+  return o;
+}
+function chamarTubarao(){
+  estado='tubarao'; soltar(); $('alerta').style.display='none';
+  tubarao={o:criarTubarao(),t:0,salto:sub.position.y>-10,a:V().copy(sub.position),agua:[]}; scene.add(tubarao.o);
+  if(tubarao.salto) for(let i=0;i<70;i++){ const b=brilho(0xffffff,R(.6,2.2),0); scene.add(b); tubarao.agua.push({b,a:R(0,6.3),v:R(3,11),h:R(8,20),lado:i%2?1:-1}); } bip(90,2.5,'sawtooth',.45);
+}
+function saltoTubarao(){
+  const t=tubarao.t, a=tubarao.a, u=clamp((t-.9)/2.2,0,1), dx=Math.cos(yaw), dz=-Math.sin(yaw); // cruza da direita para a esquerda
+  // antes do pulo, a sombra passa por baixo
+  const lado=34*(1-2*u), alto=a.y-18+4*u*(1-u)*22;
+  const sobe=4*(1-2*u)*22, frenteX=-68, ang=Math.atan2(sobe,68);
+  const boca=V(a.x+dx*lado, t<.9?a.y-20:alto, a.z+dz*lado);
+  const dirx=-dx*Math.cos(ang), dirz=-dz*Math.cos(ang), diry=Math.sin(ang);
+  tubarao.o.position.set(boca.x-dirx*7, boca.y-diry*7, boca.z-dirz*7);
+  tubarao.o.rotation.order='YXZ';
+  tubarao.o.rotation.set(-ang, Math.atan2(-dx,-dz), Math.sin(u*Math.PI*2)*.15);
+  const {cima2,mand,cauda}=tubarao.o.userData, mordeu=clamp((u-.5)*14,0,1), abre=clamp(u*4,0,1)*(1-mordeu);
+  mand.rotation.x=.08+abre*.75; cima2.rotation.x=-.04-abre*.25; cauda.rotation.y=Math.sin(t*14)*.45;
+  if(u>.5){ sub.position.copy(boca); sub.scale.setScalar(.8); sub.rotation.z=Math.sin(t*25)*.3; }
+  if(u>.66){ sub.visible=false; $('dano').style.opacity=.4; }
+  // espirros de água na saída e no mergulho
+  tubarao.agua.forEach(o => {
+    const ini = o.lado>0 ? 1.25 : 2.65, f=(t-ini)/1.1;
+    if(f<0||f>1){ o.b.material.opacity=0; return; }
+    const cx=a.x+dx*o.lado*24, cz=a.z+dz*o.lado*24;
+    o.b.position.set(cx+Math.cos(o.a)*o.v*f, 4*f*(1-f)*o.h*.6, cz+Math.sin(o.a)*o.v*f); o.b.material.opacity=(1-f)*.9;
+  });
+  if(t>3.8){ tubarao.agua.forEach(o=>o.b.material.opacity=0); terminar('DEVORADO PELO TUBARÃO','Ele saltou para fora da água e abocanhou o submarino.'); }
+}
+function animarTubarao(dt){
+  if(!tubarao || estado!=='tubarao') return;
+  if(tubarao.salto){ tubarao.t+=dt; saltoTubarao(); return; }
+  tubarao.t+=dt; const t=tubarao.t, p=sub.position, dist=Math.max(6, 80-t*t*13);
+  tubarao.o.position.set(p.x-Math.sin(yaw)*dist, p.y+Math.sin(t*5)*.4, p.z-Math.cos(yaw)*dist);
+  // chega um pouco de lado para mostrar o corpo
+  tubarao.o.rotation.y = yaw + .45*clamp((dist-6)/45,0,1) + Math.sin(t*7)*.05;
+  const {cima2,mand,cauda}=tubarao.o.userData;
+  const mordeu = clamp((t-2.55)*5,0,1), abre = clamp(t/1.6,0,1)*(1-mordeu);
+  mand.rotation.x = .08+abre*.66; cima2.rotation.x = -.04-abre*.2;
+  cauda.rotation.y = Math.sin(t*9)*.4;
+  if(dist<=8){ sub.visible=false; $('dano').style.opacity=.6; }
+  if(t>4) terminar('DEVORADO PELO TUBARÃO','Passar do território do guardião não foi uma boa ideia.');
+}
+
+/* ---------- LAÇO PRINCIPAL ---------- */
+const relogio = new THREE.Clock(), frente = V(), tmp = V();
+function quadro(){
+  requestAnimationFrame(quadro);
+  const dt = Math.min(relogio.getDelta(),.05);
+  if(estado==='catalogo'||estado==='loja'){ renderer.render(scene,camera); return; }
+  tempo += dt;
+  if(naCaverna){
+    if((avisoT-=dt)<0) $('aviso').style.opacity=0;
+    $('dano').style.opacity = Math.max(0, $('dano').style.opacity-dt*1.5);
+    $('zona').style.opacity=0;
+    quadroCaverna(dt); return;
+  }
+  const jogando = estado==='jogo', p = sub.position;
+  const pegos = farois.filter(f=>f.pego).length;
+
+  if(jogando){
+    const ir = (teclas.KeyW?1:0) - (teclas.KeyS?1:0);
+    const andarLado = (teclas.KeyD?1:0) - (teclas.KeyA?1:0);
+    const virar = (teclas.ArrowLeft?1:0) - (teclas.ArrowRight?1:0);
+    const subir = (teclas.ArrowUp?1:0) - (teclas.ArrowDown?1:0);
+    const rapido = [1,1.2,1.2,1.25,1.45][nivel], protecao = [1,1,.75,.75,.5][nivel];
+    vel += (ir*(ir>0?19:8)*rapido - vel)*Math.min(1,dt*1.8);
+    yaw += virar*1.5*dt;
+    frente.set(-Math.sin(yaw),0,-Math.cos(yaw));
+    p.addScaledVector(frente, vel*dt);
+    lado += (andarLado*10 - lado)*Math.min(1,dt*2.5);
+    p.x += Math.cos(yaw)*lado*dt; p.z -= Math.sin(yaw)*lado*dt;
+    p.y += subir*10*dt;
+    const rr = Math.hypot(p.x,p.z); if(rr>325){ p.x*=325/rr; p.z*=325/rr; }
+    p.y = clamp(p.y, fundo(p.x,p.z)+1.3, -.4);
+    desviarIlhas(p,2.8);
+    sub.rotation.y = yaw;
+    sub.rotation.z += ((virar*.18 - andarLado*.12) - sub.rotation.z)*dt*4;
+    sub.rotation.x += (subir*.22 - sub.rotation.x)*dt*4;
+    helice.rotation.z += dt*(3+Math.abs(vel)*1.5);
+
+    // colisão com rochas: testa o nariz, o meio e a popa
+    invencivel -= dt;
+    obstaculos.forEach(o => {
+      for(const k of [2.6,0,-2.6]){
+        tmp.copy(p).addScaledVector(frente,k).sub(o.p);
+        const d = tmp.length(), min = o.r+.6;
+        if(d<min && d>0){
+          p.addScaledVector(tmp, (min-d)/d);
+          if(Math.hypot(vel,lado)>8 && invencivel<=0){ vida-=8*protecao; invencivel=1.2; $('dano').style.opacity=.35; bip(120,.4,'sawtooth',.2); }
+          vel *= .9; lado *= .9;
+        }
+      }
+    });
+    // minas e águas-vivas
+    perigos.forEach(h => {
+      if(!h.ativo || invencivel>0) return;
+      tmp.copy(h.o.position).sub(p);
+      const eixo = clamp(tmp.dot(frente),-2.6,2.8);
+      if(tmp.addScaledVector(frente,-eixo).length() < 1.6){
+        vida -= (h.mina?30:15)*protecao; invencivel=1.5; $('dano').style.opacity=.55; bip(110,.7,'sawtooth',.3);
+        if(h.mina){ h.ativo=false; h.o.visible=false; }
+      }
+    });
+
+    // oxigênio e casco
+    const naFonte = fontes.some(([x,z]) => Math.hypot(p.x-x,p.z-z)<4.5), raso = p.y>-8;
+    oxigenio = clamp(oxigenio + (naFonte||raso ? 22 : -1.1*[1,.8,.8,.8,.45][nivel])*dt, 0, 100);
+    if(raso) vida = Math.min(100, vida+6*dt);
+
+    // o Abismo
+    const longeBorda = Math.hypot(p.x,p.z) - borda(p.x,p.z);
+    const fora = longeBorda>5 && p.y<CHAO;
+    if(fora && !noAbismo){ zonaT=3.5; bip(55,3,'sawtooth',.25); }
+    noAbismo = fora;
+    let alerta = '';
+    const rente = p.y < CHAO+10; // até 100 m acima do Abismo
+    if(fora && nivel<2){
+      vida -= 5*dt;
+      alerta = '⚠ O abismo é muito fundo: a pressão está danificando o casco! Suba ou volte. (Nível 3 resiste)';
+    } else if(longeBorda>FIM-22 && !alimentado && !polvoVencido)
+      alerta = rente ? 'Algo se move lá embaixo...'+(temComida?' SOLTE A COMIDA (G)!':'') : 'Uma barbatana enorme está te rondando...';
+    if(duelo){ alerta = duelo.fuga ? '' : duelo.acertos>=3 ? (pegos===3?'⚠ FUJA! Entre no buraco abissal no centro do mapa!':'⚠ FUJA! Pegue os faróis para abrir o buraco!')+' Mísseis: '+municao : '⚠ POLVO GIGANTE! Mísseis: '+municao; }
+    else if(alimentado || polvoVencido){
+      if(!oferta && longeBorda>FIM+25){ chamarTubarao(); return; }
+    } else if(longeBorda>FIM && nivel>=3 && municao>0){
+      comecarDuelo();
+    } else if(longeBorda>FIM){
+      if(!rente){ chamarTubarao(); return; }
+      atacarPolvo(); alerta='';
+    }
+    $('alerta').textContent = alerta; $('alerta').style.display = alerta?'block':'none';
+
+    // faróis
+    farois.forEach(f => {
+      if(!f.pego && Math.hypot(p.x-f.x,p.z-f.z)<7 && Math.abs(p.y-f.y)<7){
+        f.pego = true; f.cristal.visible=f.halo.visible=f.coluna.visible=f.giro.visible=false;
+        const n = farois.filter(x=>x.pego).length;
+        aviso(n<3 ? 'Luz do farol coletada! ('+n+'/3)' : 'A FENDA ABISSAL SE ABRIU! Vá ao centro do mapa e mergulhe.', 7);
+        bip(1200,1.2); if(n===3) bip(60,4,'sawtooth',.35);
+      }
+    });
+
+    // scanner: o alvo mais próximo à frente
+    let melhor=null, dist=nivel>=3?34:22;
+    escaneaveis.forEach(s => {
+      tmp.copy(s.o.position); tmp.y += s.dy||0; tmp.sub(p);
+      const d = tmp.length() - s.r;
+      if(d<dist && tmp.normalize().dot(frente)>.45){ melhor=s; dist=d; }
+    });
+    if(melhor!==alvoScan){ alvoScan=melhor; scanT=0; }
+    const novo = alvoScan && !achados.has(alvoScan.id);
+    if(novo && teclas.KeyE){
+      const tScan = nivel>=3?1.2:2; scanT += dt/tScan;
+      if(Math.floor(scanT*10)!==Math.floor((scanT-dt/tScan)*10)) bip(700+scanT*900,.08,'sine',.05);
+      if(scanT>=1){ achados.add(alvoScan.id); salvar();
+        const liberado = catalogo[alvoScan.id].tipo==='Peixe' && niveis.findIndex(v => v.req===peixesAchados());
+        aviso('Catalogado: '+catalogo[alvoScan.id].nome+(liberado>0?'. Nível '+(liberado+1)+' liberado na Loja!':'')); bip(1600,.5); scanT=0; }
+    } else scanT=0;
+    $('scan').style.display = alvoScan?'block':'none';
+    if(alvoScan) $('scanNome').textContent = achados.has(alvoScan.id) ? catalogo[alvoScan.id].nome+' (catalogado)' : 'Alvo desconhecido: segure '+(celular?'Scan':'E');
+    $('scanBarra').style.width = scanT*100+'%';
+
+    $('prof').textContent = Math.round(-p.y*10)+' m';
+    $('o2').style.width = oxigenio+'%';
+    $('casco').style.width = Math.max(0,vida)+'%';
+    $('missao').innerHTML = (pegos<3 ? 'Faróis: <b>'+pegos+'/3</b>' : '<b>Mergulhe na fenda!</b>') + '<br>Catálogo: '+achados.size+'/'+Object.keys(catalogo).length + (municao>0?'<br>Mísseis: <b>'+municao+'</b> (F)':'');
+
+    if(abertura>.9 && Math.hypot(p.x,p.z)<10 && p.y<-52){ entrarCaverna(); return; }
+    if(temComida) comida.position.copy(p).add(V(0,-1.3,0));
+    if(vida<=0) terminar('CASCO DESTRUÍDO','O submarino não aguentou.');
+    else if(oxigenio<=0) terminar('SEM OXIGÊNIO','Procure a superfície ou as colunas de bolhas antes que acabe.');
+  }
+  animarDuelo(dt); animarPolvo(dt);
+  animarOferta(dt); animarTubarao(dt);
+  if((zonaT-=dt)>0 && estado==='jogo') $('zona').style.opacity=1; else $('zona').style.opacity=0;
+  sonar();
+  if((avisoT-=dt)<0) $('aviso').style.opacity=0;
+  $('dano').style.opacity = Math.max(0, $('dano').style.opacity-dt*1.5);
+
+  // animações do mundo
+  abertura = estado!=='menu' && pegos===3 ? Math.min(1,abertura+dt/4) : 0;
+  buraco.scale.setScalar(Math.max(.01,abertura)); aura.scale.set(abertura||.01,1,abertura||.01); aura.visible=abertura>0;
+  anel.scale.setScalar(.25+abertura*.75); anel.material.opacity = .25+abertura*(.45+.2*Math.sin(tempo*3));
+  cardumes.forEach(c => {
+    c.a += c.vel*dt;
+    c.o.position.set(c.x+Math.cos(c.a)*c.raio, c.y+Math.sin(tempo*.5+c.raio), c.z+Math.sin(c.a)*c.raio);
+    c.o.rotation.y = -c.a + Math.PI; // nadando para onde vai
+    c.o.children.forEach((f,j) => { if(f.isGroup){ f.position.y=f.userData.y+Math.sin(tempo*2+j)*.2; f.rotation.y=Math.sin(tempo*7+j)*.15; } });
+  });
+  perigos.forEach(h => {
+    if(h.mina){ h.o.rotation.y += dt*.4; h.o.position.y = h.y+Math.sin(tempo+h.fase)*.4; }
+    else { h.o.position.y = h.y+Math.sin(tempo*.8+h.fase)*3; h.o.scale.y = 1+Math.sin(tempo*4+h.fase)*.12; }
+  });
+  farois.forEach(f => { f.cristal.rotation.y += dt; f.giro.rotation.y += dt*.7; });
+  bolhasFonte.forEach(b => { const t=(b.f+tempo*.08)%1; b.s.position.set(b.x+Math.sin(t*25+b.f*9)*1.5, b.base*(1-t), b.z+Math.cos(t*19+b.f*7)*1.5); });
+  fumaca.forEach(f => { const t=(f.f+tempo*.15)%1; f.s.position.set(Math.sin(t*9)*t*2, 8+t*10, 0); f.s.scale.setScalar(1+t*4); f.s.material.opacity=.3*(1-t); });
+  // partículas sempre em volta do submarino
+  const np = ngeo.attributes.position, eixos = [p.x,p.y,p.z];
+  for(let i=0;i<N*3;i++){ const c=eixos[i%3]; if(np.array[i]<c-35) np.array[i]+=70; else if(np.array[i]>c+35) np.array[i]-=70; }
+  np.needsUpdate = true;
+
+  // escurece com a profundidade
+  const f = clamp((-p.y-8)/(noAbismo?70:45),0,1);
+  scene.background.copy(corRasa).lerp(corFunda,f); scene.fog.color.copy(scene.background);
+  ceu.intensity = 1-f*.45; sol.intensity = .9-f*.55;
+
+  // câmera
+  const longe = (camera.aspect<1 ? 1.5 : 1) * (estado!=='jogo'&&estado!=='menu'&&estado!=='fim'||polvo.visible||tubarao ? 1.8 : 1);
+  if(estado==='menu'){
+    camera.position.set(p.x+Math.sin(tempo*.15)*11, p.y+2.5, p.z+Math.cos(tempo*.15)*11);
+    camera.lookAt(p);
+  } else {
+    tmp.set(p.x+Math.sin(yaw)*13*longe, Math.max(fundo(p.x,p.z)+3, p.y+4.5*longe), p.z+Math.cos(yaw)*13*longe);
+    if(p.y>-4) tmp.y=Math.max(tmp.y,2.6); else if(tmp.y>-1) tmp.y=-1;
+    desviarIlhas(tmp,1.5);
+    camera.position.lerp(tmp, 1-Math.exp(-5*dt));
+    camera.lookAt(p.x-Math.sin(yaw)*5, p.y+.5, p.z-Math.cos(yaw)*5);
+  }
+  if(estado!=='menu' && (polvo.visible&&!oferta&&!alimentado&&!duelo&&!polvoVencido || tubarao&&tubarao.salto)){
+    const salto=tubarao&&tubarao.salto, c=salto?tubarao.a:ancora, d=(salto?38:36)*longe/1.8;
+    camera.position.set(c.x+Math.sin(yaw)*d, c.y+(salto?9:8), c.z+Math.cos(yaw)*d);
+    camera.lookAt(c.x-Math.sin(yaw)*(salto?0:12), c.y+(salto?2:1), c.z-Math.cos(yaw)*(salto?0:12));
+  }
+  animarMorte(dt);
+  animarSuperficie();
+  const ar = camera.position.y>.3;
+  ceuGrupo.visible=ar; neve.visible=!ar;
+  supMat.opacity = ar?.72:.3; scene.fog.density = ar?.0032:.016;
+  if(ar){ scene.background.setHex(0x8fd3f5); scene.fog.color.setHex(0xb9e4f7); ceu.intensity=1.05; sol.intensity=1.15; }
+  if(sub.visible || jogando) sub.visible = !jogando || invencivel<=0 || Math.floor(tempo*12)%2===0;
+  renderer.render(scene,camera);
+}
+addEventListener('resize', () => {
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight);
+});
+sub.position.set(0,-12,32);
+quadro();
+}
+</script>
+<style>
+@media (max-width:700px){
+  #mapa{width:90px;height:90px}
+  .barra{width:100px}
+  #missao{top:auto;bottom:10px;max-width:90vw;white-space:nowrap}
+  #scan{bottom:60px}
+  .grupo{grid-template-columns:repeat(3,48px)}
+  .toque #missao{bottom:180px}
+  body.toque #scan{bottom:240px}
+}
+.toque #botoes{display:flex}
+.toque #scan{bottom:130px}
+.toque .so-pc,.so-toque{display:none}
+.toque .so-toque{display:block}
+</style>
+</body>
+</html>
